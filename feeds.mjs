@@ -1,0 +1,61 @@
+import Parser from 'rss-parser';
+import { readFile, mkdir, open, unlink } from 'node:fs/promises';
+import { data, escape, html, read, save } from './content.mjs';
+import { createHash } from 'node:crypto';
+const settings = JSON.parse(await readFile(new URL('./feeds.config.json', import.meta.url)));
+const preview = process.argv.includes('--preview');
+if (!preview && !settings.enabled) { console.log('RSS publishing disabled'); process.exit(0); }
+const parser = new Parser();
+await mkdir(data, { recursive: true });
+const output = preview ? 'feeds-preview.json' : 'feeds.json';
+const lock = new URL(output + '.lock', data);
+const handle = await open(lock, 'wx');
+try {
+  const existing = new Map((await read(output)).map(item => [item.path, item]));
+  let failed = false;
+  for (const source of settings.sources) {
+    if ((preview ? !source.preview : source.approved !== true) || source.policy !== 'headline-and-link') continue;
+    try {
+      const url = new URL(source.url);
+      if (url.protocol !== 'https:' || url.username || url.password) throw Error('Expected approved HTTPS feed');
+      const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      let size = 0;
+      const parts = [];
+      for await (const part of response.body) {
+        size += part.length;
+        if (size > 1500000) throw Error('Feed exceeds size limit');
+        parts.push(part);
+      }
+      const xml = Buffer.concat(parts).toString('utf8');
+      if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw Error('DTD and entities are disabled');
+      const feed = await parser.parseString(xml);
+      let added = 0;
+      for (const item of feed.items.slice(0, 50)) {
+        const date = Date.parse(item.isoDate ?? item.pubDate);
+        if (!item.title || !item.link || !Number.isFinite(date) || date > Date.now() || Date.now() - date > 14 * 86400000) continue;
+        let link;
+        try { link = new URL(item.link); } catch { continue; }
+        if (link.protocol !== 'https:' || link.hostname !== source.articleHost || link.username || link.password) continue;
+        if (source.pathPattern && !new RegExp(source.pathPattern, 'i').test(link.pathname)) continue;
+        link.hash = '';
+        for (const key of [...link.searchParams.keys()]) {
+          if (/^(utm_|fbclid$|gclid$)/i.test(key)) link.searchParams.delete(key);
+        }
+        const path = '/wire/' + createHash('sha256').update(link.href).digest('hex').slice(0, 24) + '/';
+        if (existing.has(path)) continue;
+        existing.set(path, { path, title: html(item.title), date: new Date(date).toISOString(),
+          body: '<p>Source: ' + escape(source.name) + '</p><p><a href="' + escape(link.href) + '">Read the original story</a></p>',
+          type: 'post', categories: [source.category ?? 'Wire'], sourceName: source.name, sourceUrl: link.href });
+        added++;
+      }
+      console.log(source.name + ': ' + added + ' new links');
+    } catch (error) { failed = true; console.error('Feed failed:', source.name, error.message); }
+  }
+  await save(output, [...existing.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 200));
+  if (failed) process.exitCode = 1;
+} finally {
+  await handle.close();
+  await unlink(lock);
+}
+

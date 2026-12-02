@@ -1,0 +1,11 @@
+---
+const { placement, variant = 'single' } = Astro.props;
+---
+<aside class:list={['sk-ad-preview', `sk-ad-${variant}`]} data-ad-placement={placement} aria-label="Advertisement preview">
+  <span class="sk-ad-label">Advertisement · Preview</span>
+  <div class="sk-ad-creatives" aria-hidden="true">
+    {Array.from({ length: variant === 'recommendations' ? 3 : 1 }, () =>
+      <div class="sk-ad-creative"><div class="sk-ad-art"></div><span>Sponsored creative</span></div>
+    )}
+  </div>
+</aside>

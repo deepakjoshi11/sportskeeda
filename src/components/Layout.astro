@@ -1,0 +1,229 @@
+---
+import '../../style.css';
+import '../styles/motion.css';
+import { ClientRouter } from 'astro:transitions';
+import { screenTransition } from '../lib/motion';
+const { title, path = '/', description, article } = Astro.props;
+const canonical = new URL(path, 'https://sportskeeda.co.in').href;
+const navigation = [['/', 'Home'], ['/#stories-all', 'Sports'], ['/#stories-football', 'Football'],
+  ['/#stories-cricket', 'Cricket'], ['/#stories-culture', 'Off the field'], ['/#play', 'Play']];
+const schema = article && {
+  '@context': 'https://schema.org', '@type': 'NewsArticle', headline: title,
+  mainEntityOfPage: canonical, datePublished: article.date,
+  ...(article.image ? { image: [article.image] } : {}),
+  ...(article.author ? { author: { '@type': 'Person', name: article.author } } : {}),
+  publisher: { '@type': 'Organization', name: 'Sports Keeda' }
+};
+---
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8" /><link rel="icon" href="/brand/keeda.svg" type="image/svg+xml" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title} | Sports Keeda</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="description" content={description || 'Independent coverage of sports, entertainment and celebrity news.'} />
+  <link rel="canonical" href={canonical} />
+  <meta property="og:title" content={title} /><meta property="og:url" content={canonical} />
+  <meta property="og:type" content={article ? 'article' : 'website'} />
+  {article?.image && <meta property="og:image" content={article.image} />}
+  {schema && <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
+  <ClientRouter />
+</head><body id="top">
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="masthead" transition:persist="sportskeeda-header"><div class="masthead-top">
+    <a class="brand" transition:name="logo" href="/" aria-label="Sports Keeda home">
+      <img class="sk-mark" src="/brand/keeda.svg" alt="" width="32" height="32" />
+      <span class="sk-wordmark" aria-hidden="true">{[..."Sportskeeda"].map((letter, index) => <span class:list={{"sk-keeda-letter": index >= 6}} style={`--letter:${index}`}>{letter}</span>)}</span>
+    </a>
+    <nav aria-label="News sections">{navigation.map(([href,label]) =>
+      <a href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
+    <button class="sk-stats-toggle" type="button" popovertarget="sk-stats"><span class="sk-dare-icon" aria-hidden="true">⚡</span> Dare to Play <span id="sk-streak-chip" title="Consecutive days with a completed round"></span></button>
+    <section id="sk-stats" class="sk-stats" popover aria-labelledby="sk-stats-title">
+      <div class="sk-stats-heading"><h2 id="sk-stats-title">Dare to Play</h2>
+        <button type="button" popovertarget="sk-stats" popovertargetaction="hide" aria-label="Close Dare to Play">×</button>
+      </div>
+      <p id="sk-streak-question">Loading questions…</p>
+      <div class="sk-streak-options"></div><button id="sk-dare-next" type="button" hidden>Next question →</button>
+      <p id="sk-streak-result" role="status"></p>
+    </section>
+  </div><span class="sk-progress" aria-hidden="true"></span></header>
+  <main id="content" transition:animate={screenTransition}><slot /></main>
+  <footer class="sk-footer">
+    <div class="sk-footer-grid">
+      <div class="sk-footer-brand">
+        <a class="brand" href="/" aria-label="Sports Keeda home">
+          <img class="sk-mark" src="/brand/keeda.svg" alt="" width="32" height="32" />
+          <span class="sk-wordmark" aria-hidden="true">{[..."Sportskeeda"].map((letter, index) => <span class:list={{"sk-keeda-letter": index >= 6}} style={`--letter:${index}`}>{letter}</span>)}</span>
+        </a>
+        <p>Football, cricket, basketball, and the stories beyond the scoreboard.</p>
+      </div>
+      <nav aria-label="Sports">
+        <h2>Sports</h2>
+        <a href="/#stories-football">Football</a>
+        <a href="/#stories-cricket">Cricket</a>
+        <a href="/#stories-basketball">Basketball</a>
+        <a href="/#stories-culture">Off the field</a>
+      </nav>
+      <nav aria-label="About Sports Keeda">
+        <h2>Sports Keeda</h2>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+      <a class="sk-footer-play" href="/#play">
+        <strong>Sports trivia <span aria-hidden="true">↗</span></strong>
+        <span>Three questions. See how many you get right.</span>
+      </a>
+    </div>
+    <div class="sk-footer-bottom">
+      <small>© Sports Keeda</small>
+      <nav aria-label="Policies"><a href="/privacy-policy/">Privacy</a><a href="/terms-and-conditions/">Terms</a></nav>
+      <button class="sk-replay" type="button" id="sk-replay">Replay intro</button><a href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+</body></html>
+
+
+
+<script>
+  import '../scripts/motion';
+  document.addEventListener('astro:page-load', () => {
+  const panel = document.querySelector("#sk-stats");
+  const options = document.querySelector('.sk-streak-options');
+  const prompt = document.querySelector('#sk-streak-question');
+  const result = document.querySelector('#sk-streak-result');
+  const chip = document.querySelector('#sk-streak-chip');
+  function updateDailyStreak(completed = false) {
+    try {
+      const today = Math.floor(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 86400000);
+      const saved = JSON.parse(localStorage.getItem('sk-daily-streak') || 'null');
+      let days = saved && today - saved.day <= 1 ? saved.days : 0;
+      if (completed && saved?.day !== today) {
+        days++;
+        localStorage.setItem('sk-daily-streak', JSON.stringify({ day: today, days }));
+      }
+      if (chip) chip.textContent = days ? ` · 🔥 ${days}` : '';
+    } catch {}
+  }
+  updateDailyStreak();
+  if (panel && options && prompt && result && !options.hasAttribute('data-bound')) {
+    options.setAttribute('data-bound', '');
+    const next = panel.querySelector<HTMLButtonElement>('#sk-dare-next');
+    let loading = false;
+    let round = 0;
+    let score = 0;
+    let answered = false;
+    panel.addEventListener('toggle', async () => {
+      if (!panel.matches(':popover-open') || loading || !next) return;
+      loading = true;
+      try {
+        const { default: bank } = await import('../data/quickplay-questions.json');
+        const questions = [...bank.questions];
+        for (let index = questions.length - 1; index > 0; index--) {
+          const other = Math.floor(Math.random() * (index + 1));
+          [questions[index], questions[other]] = [questions[other], questions[index]];
+        }
+        function render() {
+          const question = questions[round];
+          answered = false;
+          next!.hidden = true;
+          prompt!.textContent = `${round + 1} / ${questions.length} · ${question.question}`;
+          result!.textContent = '';
+          options!.replaceChildren(...question.options.map((label, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.answer = String(index);
+            button.textContent = label;
+            return button;
+          }));
+        }
+        options.addEventListener('click', event => {
+          if (!(event.target instanceof HTMLButtonElement) || answered) return;
+          answered = true;
+          const question = questions[round];
+          const correct = Number(event.target.dataset.answer) === question.answerIndex;
+          if (correct) score += question.points;
+          options.querySelectorAll('button').forEach(button => {
+            button.classList.toggle('sk-dare-correct', Number(button.dataset.answer) === question.answerIndex);
+            button.disabled = true;
+          });
+          const finished = round === questions.length - 1;
+          if (finished) updateDailyStreak(true);
+          result.textContent = `${correct ? 'Correct!' : 'Answer: ' + question.options[question.answerIndex] + '.'} ${question.fact} Score: ${score}.`;
+          next.textContent = finished ? 'Play again ↻' : 'Next question →';
+          next.hidden = false;
+          next.focus();
+        });
+        next.addEventListener('click', () => {
+          round = (round + 1) % questions.length;
+          if (!round) score = 0;
+          render();
+          options.querySelector('button')?.focus();
+        });
+        render();
+      } catch {
+        loading = false;
+        prompt.textContent = 'Questions could not load. Close and reopen to retry.';
+      }
+    });
+  }
+  document.querySelector('#sk-replay')?.addEventListener('click', () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try { localStorage.removeItem('sk_intro_seen'); } catch {}
+    if (location.pathname === '/' && !location.hash) location.reload();
+    else location.assign('/');
+  });
+  const mark = document.querySelector('.sk-mark');
+  if (mark && location.pathname === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    try {
+      if (!localStorage.getItem('sk_intro_seen')) {
+        localStorage.setItem('sk_intro_seen', '1');
+        const kickoff = document.createElement('div');
+        kickoff.className = 'sk-kickoff';
+        kickoff.setAttribute('aria-hidden', 'true');
+        const player = document.createElement('span');
+        player.className = 'sk-kick-player';
+        const leg = document.createElement('i');
+        player.append(leg);
+        const ball = document.createElement('span');
+        ball.className = 'sk-kick-ball';
+        ball.textContent = '⚽';
+        kickoff.append(player, ball);
+        document.body.append(kickoff);
+        const target = mark.getBoundingClientRect();
+        const start = ball.getBoundingClientRect();
+        const flight = ball.animate([
+          { transform: 'translate(0,0) scale(1) rotate(0deg)' },
+          { transform: 'translate(20vw,-38vh) scale(.85) rotate(330deg)', offset: .55 },
+          { transform: `translate(${target.left - start.left}px,${target.top - start.top}px) scale(.65) rotate(720deg)` },
+        ], { delay: 230, duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+        const skip = () => { flight.cancel(); kickoff.remove(); };
+        const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') skip(); };
+        document.addEventListener('astro:before-swap', skip, { once: true });
+        addEventListener('keydown', onKey);
+        addEventListener('pointerdown', skip, { once: true, capture: true });
+        flight.finished.then(() => {
+          kickoff.remove();
+          document.querySelector('.sk-wordmark')?.animate(
+            [{ opacity: .65, transform: 'translateX(-4px)' }, { opacity: 1, transform: 'translateX(0)' }],
+            { duration: 320, easing: 'ease-out' },
+          );
+        }, () => kickoff.remove()).finally(() => {
+          document.removeEventListener('astro:before-swap', skip);
+          removeEventListener('keydown', onKey);
+          removeEventListener('pointerdown', skip, true);
+        });
+      }
+    } catch {}
+  }
+  });
+</script>
+
+
+
+
+
+
+
+
+
+
+

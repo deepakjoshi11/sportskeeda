@@ -1,0 +1,20 @@
+@keyframes sk-exit-left{to{transform:translateX(-1.5rem);opacity:0}}
+@keyframes sk-enter-right{from{transform:translateX(1.5rem);opacity:0}}
+@keyframes sk-exit-right{to{transform:translateX(1.5rem);opacity:0}}
+@keyframes sk-enter-left{from{transform:translateX(-1.5rem);opacity:0}}
+:root{--motion-screen:.4s;--motion-reveal:.6s;--motion-stagger:.07s;--motion-ease:cubic-bezier(.22,1,.36,1);--accent:#22c3a6}
+.sk-progress{position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,var(--accent),#f2b84b);transform:scaleX(0);transform-origin:left;pointer-events:none}
+@supports(animation-timeline:scroll()){
+ .sk-progress{animation:sk-progress linear both;animation-timeline:scroll(root block)}
+ @keyframes sk-progress{to{transform:scaleX(1)}}
+}
+.masthead[data-scrolled]{background:linear-gradient(90deg,#0b1f3aef,#123a5eef);backdrop-filter:blur(12px)}
+.masthead .masthead-top{transition:transform var(--motion-screen) var(--motion-ease)}
+.masthead[data-scrolling-down] .masthead-top{transform:scale(.98)}
+#sport-desk,.sk-library h2{border-inline-start:3px solid var(--accent);padding-inline-start:.5rem}
+.sk-sport-wipe{position:fixed;top:24vh;left:0;z-index:10;pointer-events:none;font-size:2rem}
+@media(prefers-reduced-motion:reduce){
+ ::view-transition-old(*),::view-transition-new(*){animation-duration:.001s!important}
+ .masthead .masthead-top{transition:none;transform:none!important}
+ .sk-sport-wipe{display:none}
+}

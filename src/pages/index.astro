@@ -1,0 +1,238 @@
+---
+import AdPreview from '../components/AdPreview.astro';
+import { homepagePlacement } from '../ad-preview.mjs';
+import ChallengePanel from '../components/ChallengePanel.astro';
+import AnimatedHeading from '../components/AnimatedHeading.astro';
+import Layout from '../components/Layout.astro';
+import { entries, plain } from '../editorial.mjs';
+const entriesForEdition = (await entries()).filter(post => post.type === 'post');
+const posts = entriesForEdition.filter(post => !post.sourceUrl);
+const partnerStories = entriesForEdition.filter(post => post.sourceUrl).slice(0, 8);
+const from = category => posts.filter(post => post.categories?.includes(category));
+const lead = from('Football').find(post => plain(post.title).includes('European Football Dynasties'));
+const cricket = from('Cricket').find(post => plain(post.title).includes('Legendary Dynasties'));
+const culture = posts.find(post => plain(post.title).startsWith('Patrick Mahomes and Family'));
+const feature = from('Sports Analysis').find(post => plain(post.title).startsWith('France vs Senegal'));
+const featured = [lead, cricket, culture, feature].filter(Boolean);
+const available = posts.filter(post => !featured.includes(post));
+const shelves = [
+  { label: 'Football', key: 'football', icon: '⚽', question: 'Which club won the first European Cup?', answer: 'Real Madrid, in 1956.' },
+  { label: 'Cricket', key: 'cricket', icon: '🏏', question: 'Can you score seven runs off one legal delivery?', answer: 'Yes. Overthrows can take the total beyond six.' },
+  { label: 'Basketball', key: 'basketball', icon: '🏀', question: 'What is a triple-double?', answer: 'Double digits in three statistical categories in one game.' },
+].map(sport => ({
+  ...sport,
+  stories: available.filter(post => post.categories?.includes(sport.label === 'Basketball' ? 'WNBA' : sport.label))
+    .filter(post => !plain(post.title).startsWith('A multiple-choice quiz by')).slice(0, 2),
+}));
+const shelfStories = shelves.flatMap(shelf => shelf.stories);
+const offField = available.filter(post => !shelfStories.includes(post) &&
+  post.categories?.some(category => ['Celebrity News', 'Entertainment News'].includes(category))).filter(post => !plain(post.title).includes('Private Wedding Photos')).slice(0, 3);
+const games = posts.filter(post => /quiz|challenge|riddle|guess|puzzle/i.test(post.path));
+const starters = ['welcome-to-the-sports-emoji-challenge', 'can-you-score-10-10', 'can-you-guess-all-3']
+  .map(slug => games.find(post => post.path.startsWith('/' + slug))).filter(Boolean);
+const topics = [
+  ['football', 'Football', /football|soccer|fifa|premier league/i],
+  ['basketball', 'Basketball', /basketball|wnba|\bnba\b/i],
+  ['cricket', 'Cricket', /cricket|\bipl\b/i],
+  ['culture', 'Off the field', /celebrity|entertainment/i],
+];
+const storyTopics = post => topics.filter(([, , pattern]) =>
+  pattern.test([plain(post.title), ...(post.categories ?? [])].join(' '))).map(([key]) => key);
+---
+<Layout title="Football, cricket and sports culture" path="/" description="Read Sports Keeda’s football, cricket and sports culture coverage and try a sports emoji challenge.">
+  <h1 class="sk-sr">Sports Keeda</h1>
+  <section class="sk-opening" aria-label="Editor's picks">
+    {lead && <a class="sk-lead" href={lead.path}>
+      {lead.image && <img src={lead.image} alt="" fetchpriority="high" />}
+      <div><span>Football · Editor’s pick</span><AnimatedHeading text="What makes a football dynasty?" /><p>How great European clubs turned winning seasons into eras of dominance.</p><span class="sk-hero-cta">Read the feature ↗</span></div>
+    </a>}
+    <div class="sk-briefs">
+      {[{post: cricket, label: 'Cricket'}, {post: culture, label: 'Off the field'}].map(({post, label}) => post &&
+        <a href={post.path}>
+          {post.image && <img src={post.image} alt="" />}
+          <div><span>{label}</span><h2>{plain(post.title)}</h2></div>
+        </a>)}
+    </div>
+    <ChallengePanel />
+  </section>
+  <div class="sk-home-sponsor">
+    <AdPreview placement={homepagePlacement} variant="ribbon" />
+  </div>
+  <section class="sk-band sk-sport-edition" aria-labelledby="sport-desk">
+    <AnimatedHeading id="sport-desk" text="Pick your sport" />
+    {shelves.map(({label, key, icon, question, answer, stories}) => <section class="sk-shelf" data-sport={key} data-accent={key === "cricket" ? "#89522c" : key === "basketball" ? "#69568a" : "#22745d"}>
+      <div class="sk-sport-field"><span aria-hidden="true">{icon}</span><h3 transition:name={`hero-${key}`}>{label}</h3></div>
+      <details class="sk-sport-question"><summary>{question}</summary><p>{answer}</p></details>
+      <div class="sk-cards" data-stagger>{stories.map(post => <a href={post.path}>
+        {post.image && <img src={post.image} alt="" loading="lazy" />}
+        <h3>{plain(post.title)}</h3>
+      </a>)}</div>
+      <a class="sk-desk" href={`/#stories-${key}`}>Explore {label.toLowerCase()} →</a>
+    </section>)}
+  </section>
+  {feature && <section class="sk-band sk-analysis" data-reveal><AnimatedHeading text="Go deeper" />
+    <a class="sk-feature" href={feature.path}>
+      {feature.image && <img src={feature.image} alt="" loading="lazy" />}
+      <div><span>Match analysis</span><h3>{plain(feature.title)}</h3>
+      </div>
+    </a>
+  </section>}
+  <section class="sk-arena sk-band" id="play">
+    <div class="sk-arena-game">
+      <div class="sk-round-header"><span>Sports trivia</span><span id="round-count">1 / 3</span></div>
+      <AnimatedHeading id="round-question" text="Which sport uses a shuttlecock?" />
+      <div id="round-options" class="sk-round-options">
+        <button type="button">Badminton</button><button type="button">Squash</button><button type="button">Tennis</button>
+      </div>
+      <p id="round-feedback" role="status"></p>
+      <button id="round-next" type="button" hidden>Next question →</button>
+    </div>
+    <div class="sk-arena-picks">
+      <AnimatedHeading text="More ways to play" />
+      {starters.map((post, index) => <a href={post.path}>
+        <span aria-hidden="true">{['🧩', '🏆', '👤'][index]}</span>
+        <div><small>{['Emoji riddles', 'Sports trivia', 'Silhouette mystery'][index]}</small><strong>{plain(post.title)}</strong></div>
+        <span aria-hidden="true">↗</span>
+      </a>)}
+      <a href="/#stories-challenges">Explore all challenges →</a>
+    </div>
+  </section>
+  <section class="sk-band" id="resume" hidden><AnimatedHeading text="Continue reading" /><a id="resume-link"></a></section>
+  <section class="sk-band sk-culture" data-reveal><AnimatedHeading text="Beyond the game" />
+    <div class="sk-cards">{offField.map(post => <a href={post.path}>
+      {post.image && <img src={post.image} alt="" loading="lazy" />}
+      <h3>{plain(post.title)}</h3>
+    </a>)}</div>
+  </section>
+  <div class="sk-home-sponsor">
+    <AdPreview placement="homepage-secondary-concept" variant="ribbon" />
+  </div>
+  {partnerStories.length > 0 && <section class="sk-band sk-partner-stories" aria-labelledby="partner-stories">
+    <h2 id="partner-stories">From our sports reading list</h2>
+    <div class="sk-collection-stories">{partnerStories.map(post => <a href={post.path}>
+      <small>{post.sourceName} · {post.categories?.[0]}</small>
+      <strong>{plain(post.title)}</strong><span aria-hidden="true">↗</span>
+    </a>)}</div>
+  </section>}
+  <section id="discover" class="sk-band sk-library" aria-labelledby="sk-library-title">
+    <div class="sk-library-head">
+      <AnimatedHeading id="sk-library-title" text="Find a story" />
+      <label>Search headlines<input id="sk-story-search" type="search" placeholder="Try Messi or the World Cup" /></label>
+    </div>
+    <div class="sk-library-filters" aria-label="Filter stories">
+      {[['all', 'All stories'], ...topics.map(([key,label]) => [key,label]), ['challenges','Challenges']].map(([key,label]) =>
+        <a href={`#stories-${key}`} data-story-filter={key} aria-pressed={key === 'all'}>{label}</a>)}
+    </div>
+    <p class="sk-library-count" role="status"></p>
+    <div class="sk-library-grid">
+      {posts.map(post => <a href={post.path} data-story-topics={[...storyTopics(post), ...(games.includes(post) ? ['challenges'] : [])].join(' ')}>
+        {post.image && <img src={post.image} alt="" loading="lazy" decoding="async" />}
+        <div><small>{post.categories?.find(category => category !== 'Uncategorized')}</small>
+        <h3>{plain(post.title)}</h3></div>
+      </a>)}
+    </div>
+  </section>
+</Layout>
+<script>
+  document.addEventListener('astro:page-load', () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('sk-reading') || 'null');
+    const link = document.querySelector<HTMLAnchorElement>('#resume-link');
+    if (link && saved?.path?.startsWith('/') && !saved.path.startsWith('//') &&
+        new URL(saved.path, location.href).origin === location.origin && saved.title) {
+      link.href = saved.path + "#resume-reading";
+      link.textContent = saved.title;
+      document.querySelector('#resume')?.removeAttribute('hidden');
+    }
+  } catch {}
+  });
+</script>
+
+
+
+
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+  const rounds = [
+    { question: 'Which sport uses a shuttlecock?', options: ['Badminton', 'Squash', 'Tennis'], answer: 'Badminton' },
+    { question: 'How many legal deliveries make up a standard cricket over?', options: ['Four', 'Six', 'Eight'], answer: 'Six' },
+    { question: 'What is it called when a footballer scores three goals in one match?', options: ['A brace', 'A clean sheet', 'A hat-trick'], answer: 'A hat-trick' },
+  ];
+  const question = document.querySelector('#round-question');
+  const count = document.querySelector('#round-count');
+  const options = document.querySelector('#round-options');
+  const feedback = document.querySelector('#round-feedback');
+  const next = document.querySelector<HTMLButtonElement>('#round-next');
+  if (question && count && options && feedback && next) {
+    let round = 0;
+    let score = 0;
+    options.addEventListener('click', event => {
+      if (!(event.target instanceof HTMLButtonElement) || !next.hidden) return;
+      const correct = event.target.textContent === rounds[round].answer;
+      score += Number(correct);
+      event.target.setAttribute('aria-pressed', 'true');
+      feedback.textContent = round === rounds.length - 1
+        ? `${correct ? 'Correct!' : 'Answer: ' + rounds[round].answer + '.'} Final score: ${score} / ${rounds.length}.`
+        : correct ? 'Correct!' : 'Answer: ' + rounds[round].answer + '.';
+      next.textContent = round === rounds.length - 1 ? 'Play again ↻' : 'Next question →';
+      next.hidden = false;
+      next.focus();
+    });
+    next.addEventListener('click', () => {
+      round = (round + 1) % rounds.length;
+      if (round === 0) score = 0;
+      count.textContent = `${round + 1} / ${rounds.length}`;
+      question.textContent = rounds[round].question;
+      options.querySelectorAll('button').forEach((button, index) => {
+        button.textContent = rounds[round].options[index];
+        button.removeAttribute('aria-pressed');
+      });
+      feedback.textContent = '';
+      next.hidden = true;
+      options.querySelector('button')?.focus();
+    });
+  }
+  });
+</script>
+
+
+
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+  const library = document.querySelector('#discover');
+  const search = document.querySelector<HTMLInputElement>('#sk-story-search');
+  const status = library?.querySelector('.sk-library-count');
+  const filters = [...document.querySelectorAll<HTMLAnchorElement>('[data-story-filter]')];
+  const cards = [...document.querySelectorAll<HTMLAnchorElement>('[data-story-topics]')];
+  function renderStories() {
+    const key = location.hash.startsWith('#stories-') ? location.hash.slice(9) : 'all';
+    const active = filters.some(filter => filter.dataset.storyFilter === key) ? key : 'all';
+    const query = search?.value.trim().toLowerCase() ?? '';
+    let shown = 0;
+    for (const card of cards) {
+      card.hidden = !(active === 'all' || card.dataset.storyTopics?.split(' ').includes(active)) ||
+        !(card.querySelector('h3')?.textContent?.toLowerCase().includes(query));
+      if (!card.hidden) shown++;
+    }
+    for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.storyFilter === active));
+    if (status) status.textContent = shown ? `${shown} ${shown === 1 ? 'story' : 'stories'}` : 'No matching stories.';
+  }
+  function navigateStories() {
+    renderStories();
+    if (location.hash.startsWith('#stories-')) library?.scrollIntoView();
+  }
+  search?.addEventListener('input', renderStories);
+  if (library) {
+    addEventListener('hashchange', navigateStories);
+    document.addEventListener('astro:before-swap', () => removeEventListener('hashchange', navigateStories), { once: true });
+  }
+  navigateStories();
+  });
+</script>
+
+
+
+
+

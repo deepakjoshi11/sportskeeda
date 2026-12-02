@@ -1,0 +1,722 @@
+[
+  {
+    "id": "hero-0",
+    "type": "emoji",
+    "sport": "cricket",
+    "question": "Decode the sport",
+    "clues": [
+      "🏏",
+      "🏆"
+    ],
+    "options": [
+      "Cricket",
+      "Baseball",
+      "Tennis"
+    ],
+    "answerIndex": 0,
+    "fact": "A cricket bat has a flat striking face.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-1",
+    "type": "higher",
+    "sport": "football",
+    "question": "Who won more World Cups through 2022?",
+    "clues": [
+      5,
+      4
+    ],
+    "options": [
+      "Brazil",
+      "Germany"
+    ],
+    "answerIndex": 0,
+    "fact": "Brazil won its fifth title in 2002.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-2",
+    "type": "truefalse",
+    "sport": "tennis",
+    "question": "A Wimbledon grass-court singles set can end 6–0.",
+    "clues": null,
+    "options": [
+      "True",
+      "False"
+    ],
+    "answerIndex": 0,
+    "fact": "A player can win a set without dropping a game.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-3",
+    "type": "number",
+    "sport": "basketball",
+    "question": "How many points is a free throw worth?",
+    "clues": [
+      0,
+      4,
+      1
+    ],
+    "options": [
+      "1"
+    ],
+    "answerIndex": 0,
+    "fact": "A successful free throw is worth one point.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-4",
+    "type": "odd",
+    "sport": "olympics",
+    "question": "Which one is not contested in a swimming pool?",
+    "clues": [
+      "🏊",
+      "🏊",
+      "🤽",
+      "🚴"
+    ],
+    "options": [
+      "Backstroke",
+      "Breaststroke",
+      "Water polo",
+      "Track cycling"
+    ],
+    "answerIndex": 3,
+    "fact": "Track cyclists race on a banked velodrome.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-5",
+    "type": "emoji",
+    "sport": "tennis",
+    "question": "Decode the sport",
+    "clues": [
+      "🎾",
+      "🌱"
+    ],
+    "options": [
+      "Tennis",
+      "Cricket",
+      "Golf"
+    ],
+    "answerIndex": 0,
+    "fact": "Wimbledon is played on grass.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-6",
+    "type": "higher",
+    "sport": "cricket",
+    "question": "Who scored more runs in the 2011 World Cup final?",
+    "clues": [
+      97,
+      91
+    ],
+    "options": [
+      "Gautam Gambhir",
+      "MS Dhoni"
+    ],
+    "answerIndex": 0,
+    "fact": "Dhoni finished unbeaten and hit the winning six.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-7",
+    "type": "truefalse",
+    "sport": "f1",
+    "question": "Ferrari is based in Maranello.",
+    "clues": null,
+    "options": [
+      "True",
+      "False"
+    ],
+    "answerIndex": 0,
+    "fact": "Maranello is also home to the Ferrari museum.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-8",
+    "type": "number",
+    "sport": "football",
+    "question": "How many points does a league win usually earn?",
+    "clues": [
+      0,
+      5,
+      1
+    ],
+    "options": [
+      "3"
+    ],
+    "answerIndex": 0,
+    "fact": "The standard league format awards one point for a draw.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-9",
+    "type": "odd",
+    "sport": "basketball",
+    "question": "Which move belongs to another sport?",
+    "clues": [
+      "🏀",
+      "🏀",
+      "🏀",
+      "🏏"
+    ],
+    "options": [
+      "Layup",
+      "Free throw",
+      "Dunk",
+      "Cover drive"
+    ],
+    "answerIndex": 3,
+    "fact": "A cover drive is a cricket stroke.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-10",
+    "type": "emoji",
+    "sport": "olympics",
+    "question": "Decode the Olympic discipline",
+    "clues": [
+      "🤺",
+      "⚔️"
+    ],
+    "options": [
+      "Fencing",
+      "Archery",
+      "Wrestling"
+    ],
+    "answerIndex": 0,
+    "fact": "Olympic fencing uses foil, épée and sabre.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-11",
+    "type": "higher",
+    "sport": "basketball",
+    "question": "Which shot is worth more?",
+    "clues": [
+      3,
+      2
+    ],
+    "options": [
+      "Beyond the three-point line",
+      "Inside the arc"
+    ],
+    "answerIndex": 0,
+    "fact": "A shooter on the arc scores two.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-12",
+    "type": "truefalse",
+    "sport": "cricket",
+    "question": "A batter dismissed for zero always has a golden duck.",
+    "clues": null,
+    "options": [
+      "True",
+      "False"
+    ],
+    "answerIndex": 1,
+    "fact": "A golden duck means a first-ball dismissal for zero.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-13",
+    "type": "number",
+    "sport": "tennis",
+    "question": "What number is called after a player wins their first point in a standard game?",
+    "clues": [
+      0,
+      40,
+      5
+    ],
+    "options": [
+      "15"
+    ],
+    "answerIndex": 0,
+    "fact": "The standard calls are 15, 30 and 40 before game point.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "hero-14",
+    "type": "odd",
+    "sport": "f1",
+    "question": "Which term belongs to a different sport?",
+    "clues": [
+      "🏎",
+      "🏎",
+      "🏎",
+      "⚽"
+    ],
+    "options": [
+      "Pit stop",
+      "Pole position",
+      "Safety car",
+      "Corner kick"
+    ],
+    "answerIndex": 3,
+    "fact": "A goalkeeper can face a corner kick, even though an F1 car faces corners too.",
+    "difficulty": "easy"
+  },
+  {
+    "id": "cricket-1",
+    "difficulty": "easy",
+    "question": "Who hit the match-winning six in the 2011 World Cup final at the Wankhede?",
+    "options": [
+      "Yuvraj Singh",
+      "MS Dhoni",
+      "Virat Kohli",
+      "Gautam Gambhir"
+    ],
+    "answerIndex": 1,
+    "fact": "Dhoni finished unbeaten and sealed India's chase with a six off Nuwan Kulasekara.",
+    "points": 10,
+    "sport": "cricket",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "cricket-2",
+    "difficulty": "medium",
+    "question": "The 2023 ODI World Cup final was played at which massive stadium in India?",
+    "options": [
+      "Eden Gardens",
+      "Wankhede Stadium",
+      "Narendra Modi Stadium",
+      "Chinnaswamy Stadium"
+    ],
+    "answerIndex": 2,
+    "fact": "The Ahmedabad ground is among the largest cricket stadiums in the world, and Australia won that final.",
+    "points": 20,
+    "sport": "cricket",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "cricket-3",
+    "difficulty": "hard",
+    "question": "Which bowler took all 10 wickets in a Test innings against Pakistan in Delhi in 1999?",
+    "options": [
+      "Harbhajan Singh",
+      "Shane Warne",
+      "Anil Kumble",
+      "Muttiah Muralitharan"
+    ],
+    "answerIndex": 2,
+    "fact": "Only Jim Laker, Anil Kumble and Ajaz Patel have taken all 10 in a Test innings.",
+    "points": 30,
+    "sport": "cricket",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "football-1",
+    "difficulty": "easy",
+    "question": "Which footballer scored the famous 'Hand of God' goal against England in 1986?",
+    "options": [
+      "Pelé",
+      "Diego Maradona",
+      "Zinedine Zidane",
+      "Johan Cruyff"
+    ],
+    "answerIndex": 1,
+    "fact": "Maradona scored that goal and, minutes later, the 'Goal of the Century' in the same quarter-final.",
+    "points": 10,
+    "sport": "football",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "football-2",
+    "difficulty": "medium",
+    "question": "Which country hosted and won the very first FIFA World Cup in 1930?",
+    "options": [
+      "Brazil",
+      "Italy",
+      "Argentina",
+      "Uruguay"
+    ],
+    "answerIndex": 3,
+    "fact": "Uruguay beat Argentina 4-2 in the final in Montevideo.",
+    "points": 20,
+    "sport": "football",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "football-3",
+    "difficulty": "hard",
+    "question": "Which striker scored a record 13 goals in a single World Cup, in 1958?",
+    "options": [
+      "Gerd Müller",
+      "Eusébio",
+      "Just Fontaine",
+      "Ronaldo"
+    ],
+    "answerIndex": 2,
+    "fact": "Just Fontaine's record has stood for decades, set in just six matches.",
+    "points": 30,
+    "sport": "football",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "basketball-1",
+    "difficulty": "easy",
+    "question": "How many players from each team are on the court at once in basketball?",
+    "options": [
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "answerIndex": 1,
+    "fact": "Five per side: usually two guards, two forwards and a center.",
+    "points": 10,
+    "sport": "basketball",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "basketball-2",
+    "difficulty": "medium",
+    "question": "Which player became the NBA's all-time leader in three-pointers in 2021?",
+    "options": [
+      "Ray Allen",
+      "Stephen Curry",
+      "Reggie Miller",
+      "Klay Thompson"
+    ],
+    "answerIndex": 1,
+    "fact": "Curry passed Ray Allen's record in December 2021 at Madison Square Garden.",
+    "points": 20,
+    "sport": "basketball",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "basketball-3",
+    "difficulty": "hard",
+    "question": "Who scored 100 points in a single NBA game in 1962?",
+    "options": [
+      "Bill Russell",
+      "Kobe Bryant",
+      "Wilt Chamberlain",
+      "Oscar Robertson"
+    ],
+    "answerIndex": 2,
+    "fact": "Chamberlain's 100-point game came against the New York Knicks and still stands as the NBA record.",
+    "points": 30,
+    "sport": "basketball",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "tennis-1",
+    "difficulty": "easy",
+    "question": "Which player is nicknamed the 'King of Clay' for winning the French Open 14 times?",
+    "options": [
+      "Roger Federer",
+      "Novak Djokovic",
+      "Rafael Nadal",
+      "Andy Murray"
+    ],
+    "answerIndex": 2,
+    "fact": "Nadal won Roland Garros 14 times between 2005 and 2022.",
+    "points": 10,
+    "sport": "tennis",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "tennis-2",
+    "difficulty": "medium",
+    "question": "Which player won the 'Golden Slam' in 1988, all four majors plus Olympic gold?",
+    "options": [
+      "Martina Navratilova",
+      "Serena Williams",
+      "Steffi Graf",
+      "Chris Evert"
+    ],
+    "answerIndex": 2,
+    "fact": "Steffi Graf is the only singles player to achieve the Golden Slam in a single calendar year.",
+    "points": 20,
+    "sport": "tennis",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "tennis-3",
+    "difficulty": "hard",
+    "question": "The 2010 Wimbledon match between Isner and Mahut lasted about how long, over three days?",
+    "options": [
+      "5 hours",
+      "8 hours",
+      "11 hours",
+      "14 hours"
+    ],
+    "answerIndex": 2,
+    "fact": "It ran 11 hours 5 minutes, and the fifth set ended 70-68 to Isner.",
+    "points": 30,
+    "sport": "tennis",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "f1-1",
+    "difficulty": "easy",
+    "question": "Which Formula 1 team is based in Maranello, Italy?",
+    "options": [
+      "McLaren",
+      "Mercedes",
+      "Red Bull",
+      "Ferrari"
+    ],
+    "answerIndex": 3,
+    "fact": "Scuderia Ferrari is the oldest and most successful team in F1 history.",
+    "points": 10,
+    "sport": "f1",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "f1-2",
+    "difficulty": "medium",
+    "question": "Which two drivers share the record of seven F1 World Championships?",
+    "options": [
+      "Senna and Prost",
+      "Schumacher and Hamilton",
+      "Vettel and Alonso",
+      "Fangio and Clark"
+    ],
+    "answerIndex": 1,
+    "fact": "Michael Schumacher and Lewis Hamilton each won seven titles.",
+    "points": 20,
+    "sport": "f1",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "f1-3",
+    "difficulty": "hard",
+    "question": "In the 2021 Abu Dhabi finale, Max Verstappen won his first title by passing which rival on the last lap?",
+    "options": [
+      "Charles Leclerc",
+      "Sebastian Vettel",
+      "Lewis Hamilton",
+      "Valtteri Bottas"
+    ],
+    "answerIndex": 2,
+    "fact": "The pass came after a late safety-car restart, in one of the most dramatic finishes ever.",
+    "points": 30,
+    "sport": "f1",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "olympics-1",
+    "difficulty": "easy",
+    "question": "How long is a marathon?",
+    "options": [
+      "40 km",
+      "42.195 km",
+      "45 km",
+      "50 km"
+    ],
+    "answerIndex": 1,
+    "fact": "The odd distance, 26 miles 385 yards, was fixed at the 1908 London Olympics.",
+    "points": 10,
+    "sport": "olympics",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "olympics-2",
+    "difficulty": "medium",
+    "question": "Which event did Neeraj Chopra win Olympic gold in, a first for India in athletics?",
+    "options": [
+      "Discus throw",
+      "Javelin throw",
+      "Shot put",
+      "Long jump"
+    ],
+    "answerIndex": 1,
+    "fact": "He won gold at the Tokyo Games, held in 2021.",
+    "points": 20,
+    "sport": "olympics",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "olympics-3",
+    "difficulty": "hard",
+    "question": "What is Usain Bolt's 100m world record time, set in 2009?",
+    "options": [
+      "9.58 s",
+      "9.63 s",
+      "9.69 s",
+      "9.72 s"
+    ],
+    "answerIndex": 0,
+    "fact": "He set it at the 2009 World Championships in Berlin.",
+    "points": 30,
+    "sport": "olympics",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "india-1",
+    "difficulty": "easy",
+    "question": "How many players from each team are on the court at once in kabaddi?",
+    "options": [
+      "5",
+      "6",
+      "7",
+      "9"
+    ],
+    "answerIndex": 2,
+    "fact": "Seven players per side, with the raider trying to touch defenders and return to their half.",
+    "points": 10,
+    "sport": "india",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "india-2",
+    "difficulty": "medium",
+    "question": "How many Olympic gold medals has India won in men's hockey?",
+    "options": [
+      "5",
+      "6",
+      "8",
+      "11"
+    ],
+    "answerIndex": 2,
+    "fact": "India won six in a row from 1928 to 1956, then golds in 1964 and 1980.",
+    "points": 20,
+    "sport": "india",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "india-3",
+    "difficulty": "hard",
+    "question": "How many Olympic medals has badminton star P.V. Sindhu won?",
+    "options": [
+      "One",
+      "Two",
+      "Three",
+      "Four"
+    ],
+    "answerIndex": 1,
+    "fact": "Silver at Rio 2016 and bronze at Tokyo 2020 made her India's first woman with two individual Olympic medals.",
+    "points": 30,
+    "sport": "india",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "rules-1",
+    "difficulty": "easy",
+    "question": "In cricket, what is a 'golden duck'?",
+    "options": [
+      "Scoring a century first ball",
+      "Out first ball you face",
+      "A wide off the first ball",
+      "A hat-trick"
+    ],
+    "answerIndex": 1,
+    "fact": "A diamond duck is even worse: run out without facing a ball.",
+    "points": 10,
+    "sport": "rules",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "rules-2",
+    "difficulty": "medium",
+    "question": "How many balls does each team face in a cricket Super Over?",
+    "options": [
+      "3",
+      "6",
+      "10",
+      "12"
+    ],
+    "answerIndex": 1,
+    "fact": "Each side bats one over, and the higher score wins.",
+    "points": 20,
+    "sport": "rules",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "rules-3",
+    "difficulty": "hard",
+    "question": "The Ryder Cup in golf is played between the USA and which team?",
+    "options": [
+      "Asia",
+      "Great Britain",
+      "Europe",
+      "The Rest of the World"
+    ],
+    "answerIndex": 2,
+    "fact": "Europe's side replaced Great Britain and Ireland as the opponent in 1979.",
+    "points": 30,
+    "sport": "rules",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "legends-1",
+    "difficulty": "easy",
+    "question": "I debuted for India at 16 and scored 100 international centuries. Fans call me the 'Master Blaster'. Who am I?",
+    "options": [
+      "Rahul Dravid",
+      "Sachin Tendulkar",
+      "Sourav Ganguly",
+      "Virat Kohli"
+    ],
+    "answerIndex": 1,
+    "fact": "Tendulkar's 100 centuries are 51 in Tests and 49 in ODIs.",
+    "points": 10,
+    "sport": "legends",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "legends-2",
+    "difficulty": "medium",
+    "question": "Born in Rosario, I won the 2022 World Cup and have eight Ballon d'Or awards. Who am I?",
+    "options": [
+      "Cristiano Ronaldo",
+      "Neymar",
+      "Kylian Mbappé",
+      "Lionel Messi"
+    ],
+    "answerIndex": 3,
+    "fact": "Messi's World Cup win in Qatar completed his trophy collection.",
+    "points": 20,
+    "sport": "legends",
+    "type": "clue",
+    "clues": null
+  },
+  {
+    "id": "legends-3",
+    "difficulty": "hard",
+    "question": "I wore number 23 for the Chicago Bulls and won six titles and six Finals MVPs. Who am I?",
+    "options": [
+      "LeBron James",
+      "Kobe Bryant",
+      "Michael Jordan",
+      "Magic Johnson"
+    ],
+    "answerIndex": 2,
+    "fact": "The Bulls won both of their threepeats with Jordan: 1991 to 1993 and 1996 to 1998.",
+    "points": 30,
+    "sport": "legends",
+    "type": "clue",
+    "clues": null
+  }
+]

@@ -1,0 +1,35 @@
+---
+import Layout from './Layout.astro';
+import { plain } from '../editorial.mjs';
+const { posts, heading, path, description, picks } = Astro.props;
+const [lead, ...rest] = posts;
+---
+<Layout title={heading} path={path} description={description ?? `Read the latest ${heading.toLowerCase()} stories, analysis and features from Sports Keeda.`}>
+  <section class:list={['intro', { 'front-intro': picks }]}><h1 transition:name={path.startsWith("/desk/") ? `hero-${path.split("/")[2]}` : undefined}>{heading}</h1></section>
+  {picks && <nav class="front-picks" aria-label="Explore Sports Keeda">
+    {picks.map(({ label, href, story }) => <a href={href}>
+      <strong>{label}</strong><span aria-hidden="true">↗</span>
+      {story && <small>{plain(story.title)}</small>}
+    </a>)}
+  </nav>}
+  {lead && <section class:list={['edition', { 'front-edition': picks }]} aria-label="Top stories">
+    <div class="lead"><article class="card"><a href={lead.path}>
+      {lead.image && <img src={lead.image} alt="" fetchpriority="high" />}
+      <div class="card-copy"><span class="label">{lead.categories?.[0]}</span><h2>{plain(lead.title)}</h2>
+        {lead.excerpt && <p>{plain(lead.excerpt).slice(0, 170).replace(/\s+\S*$/, '')}…</p>}
+        <span class="read-story">Read story <span aria-hidden="true">→</span></span>
+      </div>
+    </a></article></div>
+    <div class="dispatch"><h2>Also in the news</h2><ol>
+      {rest.slice(0, 3).map(post => <li><a href={post.path}><span class="label">{post.categories?.[0]}</span><strong>{plain(post.title)}</strong></a></li>)}
+    </ol></div>
+  </section>}
+  <h2 class="section-title">More stories</h2><div class="grid">
+    {rest.slice(3).map(post => <article class="card"><a href={post.path}>
+      {post.image && <img src={post.image} alt="" loading="lazy" />}
+      <div class="card-copy"><span class="label">{post.categories?.[0]}</span><h2>{plain(post.title)}</h2></div>
+    </a></article>)}
+  </div>
+  <slot />
+</Layout>
+

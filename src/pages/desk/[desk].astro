@@ -1,0 +1,14 @@
+---
+import Edition from '../../components/Edition.astro';
+import { entries, desks } from '../../editorial.mjs';
+export async function getStaticPaths() {
+  const all = await entries();
+  return Object.entries(desks).map(([desk, { title, categories, match }]) => ({
+    params: { desk }, props: { heading: title, posts: all.filter(item => item.type === 'post' &&
+      (match ? match(item) : !categories || item.categories?.some(category => categories.includes(category)))) }
+  }));
+}
+const { heading, posts } = Astro.props;
+---
+<Edition posts={posts} heading={heading} path={Astro.url.pathname} />
+

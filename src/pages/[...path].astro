@@ -1,0 +1,105 @@
+---
+import AdPreview from '../components/AdPreview.astro';
+import { homepagePlacement, sampledArticlePlacements } from '../ad-preview.mjs';
+import Layout from '../components/Layout.astro';
+import { desks, entries, plain } from '../editorial.mjs';
+import { html } from '../../content.mjs';
+export async function getStaticPaths() {
+  const all = await entries();
+  return all.map(post => ({ params: { path: decodeURI(post.path.replace(/^\/|\/$/g, '')) }, props: {
+    post, related: all.filter(item => item.type === 'post' && item.path !== post.path &&
+      item.categories?.some(category => post.categories?.includes(category))).slice(0, 2)
+  } }));
+}
+const { post, related } = Astro.props;
+const title = plain(post.title);
+const placements = sampledArticlePlacements[post.path];
+const footballDynasties = post.path === '/the-legacy-of-european-football-dynasties/';
+const importedBody = html(post.body);
+// The source quiz ends at Final whistle. The export app appended internal attachments afterward.
+const body = footballDynasties
+  ? importedBody.replace(/<h3>Content<\/h3>\s*<figure><img src="\/api\/[^"]+\/preview"[\s\S]*$/i, '').trim()
+  : importedBody;
+const chapterBreaks = [...body.matchAll(/<\/(?:p|h2|ul|ol)>/gi)].map(match => match.index + match[0].length).filter(offset => offset < body.length);
+const breaks = (placements?.mid ?? []).map(slot => ({
+  slot, offset: chapterBreaks[Math.floor(slot * chapterBreaks.length / 5)],
+})).filter((entry, index, all) => entry.offset > 0 && all.findIndex(item => item.offset === entry.offset) === index);
+const chapters = breaks.map(({offset, slot}, index) => ({
+  content: body.slice(index ? breaks[index - 1].offset : 0, offset), slot,
+}));
+chapters.push({content: body.slice(breaks.at(-1)?.offset ?? 0)});
+const desk = Object.entries(desks).reverse().find(([, value]) =>
+  post.categories?.some(category => value.categories?.includes(category)));
+const date = post.date && Number.isFinite(Date.parse(post.date)) ?
+  new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'Asia/Kolkata' }).format(new Date(post.date)) : '';
+---
+<Layout title={title} description={plain(post.excerpt || post.body).slice(0, 160)} path={post.path} article={post.type === 'post' ? post : undefined}>
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Latest</a>
+    {desk && <a href={`/desk/${desk[0]}/`}>{desk[1].title}</a>}
+  </nav>
+  <div class:list={["sk-article-layout", {"sk-article-with-rail": post.type === "post"}]}><article class="story" data-reading={post.type === "post" ? title : undefined}>
+    <span class="label">{post.categories?.[0]}</span><h1>{title}</h1>
+    <p class="byline">{post.author}{post.author && date && ' · '}<time datetime={post.date}>{date}</time></p>
+    {post.image && <img src={post.image} alt="" fetchpriority="high" />}
+    <div class="body">
+      {chapters.map(chapter => <><Fragment set:html={chapter.content} />
+        {chapter.slot && <AdPreview placement={`taboola-mid-article-thumbnails_${chapter.slot}`} />}
+      </>)}
+    </div>
+
+  </article>
+  {post.type === 'post' && <aside class="sk-reading-rail" aria-label="Explore Sports Keeda">
+    {related.length > 0 && <section><h2>Keep reading</h2>
+      {related.map(item => <a href={item.path}>{plain(item.title)} <span aria-hidden="true">↗</span></a>)}
+    </section>}
+    <section class="sk-reading-play"><h2>Take a trivia break</h2><a href="/#play">Play three quick rounds →</a></section>
+    <nav aria-label="Explore by sport"><a href="/desk/football/">Football ↗</a><a href="/desk/cricket/">Cricket ↗</a></nav>
+  </aside>}
+  </div>
+  {placements && <div class="sk-after-article">
+    {placements.below && <AdPreview placement="taboola-below-article" />}
+    <AdPreview placement={homepagePlacement} variant="recommendations" />
+  </div>}
+  {related.length > 0 && <section class="related sk-article-finale" aria-labelledby="read-next"><h2 class="section-title" id="read-next">Read next</h2>
+    <div class="grid">{related.map(item => <article class="card"><a href={item.path}>
+      {item.image && <img src={item.image} alt="" loading="lazy" />}
+      <div class="card-copy"><h2>{plain(item.title)}</h2></div>
+    </a></article>)}</div>
+  </section>}
+</Layout>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+  const article = document.querySelector<HTMLElement>('[data-reading]');
+  const body = article?.querySelector('.body');
+  if (article && body) {
+    const path = location.pathname;
+    const storageKey = 'sk-reading';
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (saved?.path === path && location.hash === '#resume-reading') {
+        requestAnimationFrame(() => scrollTo(0, saved.offset || 0));
+      }
+      const save = () => {
+        try {
+          const bounds = body.getBoundingClientRect();
+          if (bounds.bottom <= innerHeight) {
+            const previous = JSON.parse(localStorage.getItem(storageKey) || 'null');
+            if (previous?.path === path) localStorage.removeItem(storageKey);
+          } else if (bounds.top < innerHeight && scrollY > 0) {
+            localStorage.setItem(storageKey, JSON.stringify({path, title: article.dataset.reading, offset: scrollY}));
+          }
+        } catch {}
+      };
+      addEventListener('pagehide', save);
+      document.addEventListener('astro:before-swap', () => { save(); removeEventListener('pagehide', save); }, { once: true });
+    } catch {}
+  }
+  });
+</script>
+
+
+
+
+
+

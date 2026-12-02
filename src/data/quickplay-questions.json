@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "totalQuestions": 27,
+  "structure": "9 zones x 3 questions (easy, medium, hard)",
+  "zones": [
+    { "id": "cricket", "title": "Cricket Crunch", "icon": "🏏" },
+    { "id": "football", "title": "Football Fever", "icon": "⚽" },
+    { "id": "basketball", "title": "Hoops Hustle", "icon": "🏀" },
+    { "id": "tennis", "title": "Court Kings", "icon": "🎾" },
+    { "id": "f1", "title": "Pit Lane Rush", "icon": "🏎️" },
+    { "id": "olympics", "title": "Olympic Glory", "icon": "🥇" },
+    { "id": "india", "title": "Desi Champions", "icon": "🇮🇳" },
+    { "id": "rules", "title": "Rule Breakers", "icon": "📖" },
+    { "id": "legends", "title": "Who Am I?", "icon": "🕵️" }
+  ],
+  "questions": [
+    { "id": "cricket-1", "zone": "cricket", "difficulty": "easy", "type": "mcq", "question": "Who hit the match-winning six in the 2011 World Cup final at the Wankhede?", "options": ["Yuvraj Singh", "MS Dhoni", "Virat Kohli", "Gautam Gambhir"], "answerIndex": 1, "fact": "Dhoni finished unbeaten and sealed India's chase with a six off Nuwan Kulasekara.", "points": 10 },
+    { "id": "cricket-2", "zone": "cricket", "difficulty": "medium", "type": "mcq", "question": "The 2023 ODI World Cup final was played at which massive stadium in India?", "options": ["Eden Gardens", "Wankhede Stadium", "Narendra Modi Stadium", "Chinnaswamy Stadium"], "answerIndex": 2, "fact": "The Ahmedabad ground is among the largest cricket stadiums in the world, and Australia won that final.", "points": 20 },
+    { "id": "cricket-3", "zone": "cricket", "difficulty": "hard", "type": "mcq", "question": "Which bowler took all 10 wickets in a Test innings against Pakistan in Delhi in 1999?", "options": ["Harbhajan Singh", "Shane Warne", "Anil Kumble", "Muttiah Muralitharan"], "answerIndex": 2, "fact": "Only Jim Laker, Anil Kumble and Ajaz Patel have taken all 10 in a Test innings.", "points": 30 },
+
+    { "id": "football-1", "zone": "football", "difficulty": "easy", "type": "mcq", "question": "Which footballer scored the famous 'Hand of God' goal against England in 1986?", "options": ["Pelé", "Diego Maradona", "Zinedine Zidane", "Johan Cruyff"], "answerIndex": 1, "fact": "Maradona scored that goal and, minutes later, the 'Goal of the Century' in the same quarter-final.", "points": 10 },
+    { "id": "football-2", "zone": "football", "difficulty": "medium", "type": "mcq", "question": "Which country hosted and won the very first FIFA World Cup in 1930?", "options": ["Brazil", "Italy", "Argentina", "Uruguay"], "answerIndex": 3, "fact": "Uruguay beat Argentina 4-2 in the final in Montevideo.", "points": 20 },
+    { "id": "football-3", "zone": "football", "difficulty": "hard", "type": "mcq", "question": "Which striker scored a record 13 goals in a single World Cup, in 1958?", "options": ["Gerd Müller", "Eusébio", "Just Fontaine", "Ronaldo"], "answerIndex": 2, "fact": "Just Fontaine's record has stood for decades, set in just six matches.", "points": 30 },
+
+    { "id": "basketball-1", "zone": "basketball", "difficulty": "easy", "type": "mcq", "question": "How many players from each team are on the court at once in basketball?", "options": ["4", "5", "6", "7"], "answerIndex": 1, "fact": "Five per side: usually two guards, two forwards and a center.", "points": 10 },
+    { "id": "basketball-2", "zone": "basketball", "difficulty": "medium", "type": "mcq", "question": "Which player became the NBA's all-time leader in three-pointers in 2021?", "options": ["Ray Allen", "Stephen Curry", "Reggie Miller", "Klay Thompson"], "answerIndex": 1, "fact": "Curry passed Ray Allen's record in December 2021 at Madison Square Garden.", "points": 20 },
+    { "id": "basketball-3", "zone": "basketball", "difficulty": "hard", "type": "mcq", "question": "Who scored 100 points in a single NBA game in 1962?", "options": ["Bill Russell", "Kobe Bryant", "Wilt Chamberlain", "Oscar Robertson"], "answerIndex": 2, "fact": "Chamberlain's 100-point game came against the New York Knicks and still stands as the NBA record.", "points": 30 },
+
+    { "id": "tennis-1", "zone": "tennis", "difficulty": "easy", "type": "mcq", "question": "Which player is nicknamed the 'King of Clay' for winning the French Open 14 times?", "options": ["Roger Federer", "Novak Djokovic", "Rafael Nadal", "Andy Murray"], "answerIndex": 2, "fact": "Nadal won Roland Garros 14 times between 2005 and 2022.", "points": 10 },
+    { "id": "tennis-2", "zone": "tennis", "difficulty": "medium", "type": "mcq", "question": "Which player won the 'Golden Slam' in 1988, all four majors plus Olympic gold?", "options": ["Martina Navratilova", "Serena Williams", "Steffi Graf", "Chris Evert"], "answerIndex": 2, "fact": "Steffi Graf is the only singles player to achieve the Golden Slam in a single calendar year.", "points": 20 },
+    { "id": "tennis-3", "zone": "tennis", "difficulty": "hard", "type": "mcq", "question": "The 2010 Wimbledon match between Isner and Mahut lasted about how long, over three days?", "options": ["5 hours", "8 hours", "11 hours", "14 hours"], "answerIndex": 2, "fact": "It ran 11 hours 5 minutes, and the fifth set ended 70-68 to Isner.", "points": 30 },
+
+    { "id": "f1-1", "zone": "f1", "difficulty": "easy", "type": "mcq", "question": "Which Formula 1 team is based in Maranello, Italy?", "options": ["McLaren", "Mercedes", "Red Bull", "Ferrari"], "answerIndex": 3, "fact": "Scuderia Ferrari is the oldest and most successful team in F1 history.", "points": 10 },
+    { "id": "f1-2", "zone": "f1", "difficulty": "medium", "type": "mcq", "question": "Which two drivers share the record of seven F1 World Championships?", "options": ["Senna and Prost", "Schumacher and Hamilton", "Vettel and Alonso", "Fangio and Clark"], "answerIndex": 1, "fact": "Michael Schumacher and Lewis Hamilton each won seven titles.", "points": 20 },
+    { "id": "f1-3", "zone": "f1", "difficulty": "hard", "type": "mcq", "question": "In the 2021 Abu Dhabi finale, Max Verstappen won his first title by passing which rival on the last lap?", "options": ["Charles Leclerc", "Sebastian Vettel", "Lewis Hamilton", "Valtteri Bottas"], "answerIndex": 2, "fact": "The pass came after a late safety-car restart, in one of the most dramatic finishes ever.", "points": 30 },
+
+    { "id": "olympics-1", "zone": "olympics", "difficulty": "easy", "type": "mcq", "question": "How long is a marathon?", "options": ["40 km", "42.195 km", "45 km", "50 km"], "answerIndex": 1, "fact": "The odd distance, 26 miles 385 yards, was fixed at the 1908 London Olympics.", "points": 10 },
+    { "id": "olympics-2", "zone": "olympics", "difficulty": "medium", "type": "mcq", "question": "Which event did Neeraj Chopra win Olympic gold in, a first for India in athletics?", "options": ["Discus throw", "Javelin throw", "Shot put", "Long jump"], "answerIndex": 1, "fact": "He won gold at the Tokyo Games, held in 2021.", "points": 20 },
+    { "id": "olympics-3", "zone": "olympics", "difficulty": "hard", "type": "mcq", "question": "What is Usain Bolt's 100m world record time, set in 2009?", "options": ["9.58 s", "9.63 s", "9.69 s", "9.72 s"], "answerIndex": 0, "fact": "He set it at the 2009 World Championships in Berlin.", "points": 30 },
+
+    { "id": "india-1", "zone": "india", "difficulty": "easy", "type": "mcq", "question": "How many players from each team are on the court at once in kabaddi?", "options": ["5", "6", "7", "9"], "answerIndex": 2, "fact": "Seven players per side, with the raider trying to touch defenders and return to their half.", "points": 10 },
+    { "id": "india-2", "zone": "india", "difficulty": "medium", "type": "mcq", "question": "How many Olympic gold medals has India won in men's hockey?", "options": ["5", "6", "8", "11"], "answerIndex": 2, "fact": "India won six in a row from 1928 to 1956, then golds in 1964 and 1980.", "points": 20 },
+    { "id": "india-3", "zone": "india", "difficulty": "hard", "type": "mcq", "question": "How many Olympic medals has badminton star P.V. Sindhu won?", "options": ["One", "Two", "Three", "Four"], "answerIndex": 1, "fact": "Silver at Rio 2016 and bronze at Tokyo 2020 made her India's first woman with two individual Olympic medals.", "points": 30 },
+
+    { "id": "rules-1", "zone": "rules", "difficulty": "easy", "type": "mcq", "question": "In cricket, what is a 'golden duck'?", "options": ["Scoring a century first ball", "Out first ball you face", "A wide off the first ball", "A hat-trick"], "answerIndex": 1, "fact": "A diamond duck is even worse: run out without facing a ball.", "points": 10 },
+    { "id": "rules-2", "zone": "rules", "difficulty": "medium", "type": "mcq", "question": "How many balls does each team face in a cricket Super Over?", "options": ["3", "6", "10", "12"], "answerIndex": 1, "fact": "Each side bats one over, and the higher score wins.", "points": 20 },
+    { "id": "rules-3", "zone": "rules", "difficulty": "hard", "type": "mcq", "question": "The Ryder Cup in golf is played between the USA and which team?", "options": ["Asia", "Great Britain", "Europe", "The Rest of the World"], "answerIndex": 2, "fact": "Europe's side replaced Great Britain and Ireland as the opponent in 1979.", "points": 30 },
+
+    { "id": "legends-1", "zone": "legends", "difficulty": "easy", "type": "who-am-i", "question": "I debuted for India at 16 and scored 100 international centuries. Fans call me the 'Master Blaster'. Who am I?", "options": ["Rahul Dravid", "Sachin Tendulkar", "Sourav Ganguly", "Virat Kohli"], "answerIndex": 1, "fact": "Tendulkar's 100 centuries are 51 in Tests and 49 in ODIs.", "points": 10 },
+    { "id": "legends-2", "zone": "legends", "difficulty": "medium", "type": "who-am-i", "question": "Born in Rosario, I won the 2022 World Cup and have eight Ballon d'Or awards. Who am I?", "options": ["Cristiano Ronaldo", "Neymar", "Kylian Mbappé", "Lionel Messi"], "answerIndex": 3, "fact": "Messi's World Cup win in Qatar completed his trophy collection.", "points": 20 },
+    { "id": "legends-3", "zone": "legends", "difficulty": "hard", "type": "who-am-i", "question": "I wore number 23 for the Chicago Bulls and won six titles and six Finals MVPs. Who am I?", "options": ["LeBron James", "Kobe Bryant", "Michael Jordan", "Magic Johnson"], "answerIndex": 2, "fact": "The Bulls won both of their threepeats with Jordan: 1991 to 1993 and 1996 to 1998.", "points": 30 }
+  ]
+}

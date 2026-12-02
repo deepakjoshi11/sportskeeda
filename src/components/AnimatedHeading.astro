@@ -1,0 +1,10 @@
+---
+const { level = 'h2', id, class: className, text } = Astro.props;
+const Tag = level;
+---
+<Tag id={id} class:list={['sk-animated-heading', className]}>
+  <span class="sk-sr">{text}</span>
+  <span aria-hidden="true" class="sk-heading-words">
+    {text.split(/\s+/).map((word, index) => <span style={`--word-index:${index}`}>{word}{' '}</span>)}
+  </span>
+</Tag>
