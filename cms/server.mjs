@@ -19,6 +19,7 @@ if (configuredOrigin && (!origin.startsWith('https://') || configuredOrigin !== 
   throw Error('SK_CMS_ORIGIN must be an HTTPS origin without a path.');
 }
 if (hosted && !configuredOrigin) throw Error('Set SK_CMS_ORIGIN to the temporary HTTPS address.');
+const indexableSite = process.env.SK_INDEXABLE === '1' && origin === 'https://sportskeeda.co.in';
 const secureCookie = configuredOrigin ? '; Secure' : '';
 const cookiePath = prefix || '/';
 const root = new URL('../', import.meta.url);
@@ -153,6 +154,7 @@ createServer(async (req, res) => {
     return redirect(res, '/');
   }
   if (hosted && !url.pathname.startsWith(prefix + '/')) {
+    if (indexableSite) res.removeHeader('X-Robots-Tag');
     try { return await servePreview(req, res, url, previewDirectory); }
     catch { if (!res.headersSent) res.writeHead(400).end('Preview request failed'); return; }
   }
@@ -324,7 +326,7 @@ createServer(async (req, res) => {
           build = 'Building…';
           const target = hosted ? resolve('data', `staging-build-${buildSlot}`) : resolve('dist');
           const child = spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build', '--outDir', target], {
-            cwd: fileURLToPath(root), env: { ...process.env, SK_INDEXABLE: '0' }, stdio: 'ignore', windowsHide: true,
+            cwd: fileURLToPath(root), env: { ...process.env, SK_INDEXABLE: indexableSite ? '1' : '0' }, stdio: 'ignore', windowsHide: true,
           });
           child.once('error', () => { building = false; build = 'Build could not start.'; });
           child.once('exit', code => { if (hosted && code === 0) { previewDirectory = target; buildSlot = 1 - buildSlot; } building = false; build = code === 0 ? 'Preview rebuilt.' : 'Build failed. Run npm run build to see diagnostics.'; });
