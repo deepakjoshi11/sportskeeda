@@ -293,15 +293,15 @@ main{max-width:calc(var(--width) + 2rem);padding:clamp(1rem,3vw,2rem) 1rem 3rem}
 .sk-sport-question p{margin:.25rem 0 .6rem}
 .sk-kickoff{position:fixed;inset:0;pointer-events:none;z-index:9}
 .sk-kick-player,.sk-kick-ball{position:absolute;bottom:8vh;left:8vw;line-height:1;font-size:2rem}
-.sk-kick-player{left:calc(8vw - 1.5rem);bottom:7vh;font-size:2.6rem;animation:sk-strike .35s ease both}
+.sk-kick-player{left:calc(8vw - 1.5rem);bottom:7vh;font-size:2.6rem;animation:sk-strike .65s ease-out both}
 @keyframes sk-strike{from{opacity:0;transform:translateY(1rem) rotate(-16deg)}70%{opacity:1;transform:rotate(15deg)}to{opacity:.8;transform:rotate(0)}}
 .sk-kick-player{width:2rem;height:3rem;left:calc(8vw - 2.1rem);bottom:8vh}
 .sk-kick-player::before{content:"";position:absolute;top:0;left:.8rem;width:.65rem;height:.65rem;border-radius:50%;background:#c88760}
 .sk-kick-player::after{content:"";position:absolute;top:.7rem;left:.8rem;width:.65rem;height:1.2rem;background:#245d57;border-radius:.2rem;transform:rotate(12deg)}
 .sk-kick-player i,.sk-kick-player i::after{position:absolute;background:#14232e;width:.3rem;height:1.25rem;border-radius:.2rem}
 .sk-kick-player i{left:.95rem;top:1.7rem;transform:rotate(15deg)}
-.sk-kick-player i::after{content:"";transform-origin:top center;animation:sk-leg .38s ease both}
-@keyframes sk-leg{from{transform:rotate(48deg)}to{transform:rotate(-76deg)}}
+.sk-kick-player i::after{content:"";transform-origin:top center;animation:sk-leg .58s ease-in-out both}
+@keyframes sk-leg{from{transform:rotate(30deg)}38%{transform:rotate(55deg)}62%{transform:rotate(-62deg)}to{transform:rotate(-76deg)}}
 .sk-footer{background:#14232e;color:#f1f6f7;text-align:start;padding:clamp(1.25rem,4vw,3rem) max(1rem,calc((100% - var(--width))/2))}
 .sk-footer-grid{display:grid;grid-template-columns:1.2fr .65fr .7fr 1fr;gap:clamp(1rem,3vw,2.4rem);align-items:start}
 .sk-footer .brand{display:inline-flex;align-items:center;gap:.5rem}

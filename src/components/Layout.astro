@@ -210,7 +210,7 @@ const schema = path === '/' ? {
           { transform: 'translate(0,0) scale(1) rotate(0deg)' },
           { transform: 'translate(20vw,-38vh) scale(.85) rotate(330deg)', offset: .55 },
           { transform: `translate(${target.left - start.left}px,${target.top - start.top}px) scale(.65) rotate(720deg)` },
-        ], { delay: 230, duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+        ], { delay: 360, duration: 1120, easing: 'cubic-bezier(.35, .12, .38, 1)', fill: 'forwards' });
         const skip = () => { flight.cancel(); kickoff.remove(); };
         const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') skip(); };
         document.addEventListener('astro:before-swap', skip, { once: true });
@@ -220,7 +220,7 @@ const schema = path === '/' ? {
           kickoff.remove();
           document.querySelector('.sk-wordmark')?.animate(
             [{ opacity: .65, transform: 'translateX(-4px)' }, { opacity: 1, transform: 'translateX(0)' }],
-            { duration: 320, easing: 'ease-out' },
+            { duration: 420, easing: 'ease-out' },
           );
         }, () => kickoff.remove()).finally(() => {
           document.removeEventListener('astro:before-swap', skip);
