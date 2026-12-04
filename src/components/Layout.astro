@@ -3,13 +3,17 @@ import '../../style.css';
 import '../styles/motion.css';
 import { ClientRouter } from 'astro:transitions';
 import { screenTransition } from '../lib/motion';
-const { title, path = '/', description, article } = Astro.props;
+const { title, path = '/', description, article, noindex = false } = Astro.props;
 const canonical = new URL(path, 'https://sportskeeda.co.in').href;
 const navigation = [['/', 'Home'], ['/#stories-all', 'Sports'], ['/#stories-football', 'Football'],
   ['/#stories-cricket', 'Cricket'], ['/#stories-culture', 'Off the field'], ['/#play', 'Play']];
-const schema = article && {
+const indexable = process.env.SK_INDEXABLE === '1' && !noindex && !article?.sourceUrl;
+const summary = description || 'Independent coverage of sports, entertainment and celebrity news.';
+const schema = article && !article.sourceUrl && {
   '@context': 'https://schema.org', '@type': 'NewsArticle', headline: title,
   mainEntityOfPage: canonical, datePublished: article.date,
+  ...(article.modified ? { dateModified: article.modified } : {}),
+  description: summary, inLanguage: 'en',
   ...(article.image ? { image: [article.image] } : {}),
   ...(article.author ? { author: { '@type': 'Person', name: article.author } } : {}),
   publisher: { '@type': 'Organization', name: 'Sports Keeda' }
@@ -19,9 +23,10 @@ const schema = article && {
 <html lang="en"><head>
   <meta charset="utf-8" /><link rel="icon" href="/brand/keeda.svg" type="image/svg+xml" /><meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{title} | Sports Keeda</title>
-  <meta name="robots" content="noindex,nofollow" />
+  <meta name="robots" content={indexable ? "index,follow,max-image-preview:large" : "noindex,nofollow"} />
   <meta name="description" content={description || 'Independent coverage of sports, entertainment and celebrity news.'} />
   <link rel="canonical" href={canonical} />
+  <meta property="og:description" content={summary} /><meta name="twitter:card" content={article?.image ? "summary_large_image" : "summary"} />
   <meta property="og:title" content={title} /><meta property="og:url" content={canonical} />
   <meta property="og:type" content={article ? 'article' : 'website'} />
   {article?.image && <meta property="og:image" content={article.image} />}
@@ -216,14 +221,3 @@ const schema = article && {
   }
   });
 </script>
-
-
-
-
-
-
-
-
-
-
-

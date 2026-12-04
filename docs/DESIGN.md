@@ -29,3 +29,30 @@ src/scripts/motion.ts initializes on astro:page-load and cancels listeners, Leni
 Run npm run feeds:preview to fetch the configured public RSS feeds into data/feeds-preview.json. Build with SK_FEED_PREVIEW=1 to include the reading list and its local source cards. Each card shows the publisher and links to the original. The normal build omits these preview imports. Importing uses a 14-day freshness window for new items, a source host allowlist and canonical-link deduplication. Daily Hive is filtered to sports-related URL paths.
 
 Full-text syndication requires the partner delivery endpoint and per-source rights covering text, images, author credit and attribution. A public article or game URL is not a feed. Match operational scheduling to the approved publishing environment and rebuild the static site after ingestion.
+
+## Editorial decisions from Dinesh
+
+- Writers produce the existing stories. There is no current daily editorial team.
+- RSS automation is approved in principle. Configure the partner delivery source and publication rights before enabling full-text ingestion.
+- A future CMS must support writers creating, editing, managing and publishing stories and other content.
+- SEO and AEO are release workstreams. Preserve original paths and verify redirects, crawlability, article metadata and structured data. Put concise, sourced answers near relevant article headings.
+- Homepage story discovery shows five results at a time with on-page pagination. The separate RSS preview shelf is also capped at five. Verify whether this improves ad visibility with slot-level viewability by device after release.
+
+## Local editorial CMS
+
+Run `npm run cms` and open http://127.0.0.1:4330/. Create the owner account with a password you set. The CMS binds to loopback. It stores password hashes, permissions, audit events, drafts and published versions in the ignored `data/cms.json` file. Back up that file separately. Run a single CMS process per store.
+
+Use **Users and permissions** to issue a named login and select individual controls. The owner can disable accounts or reset passwords. Permission changes revoke that account's sessions. Writer changes are saved as drafts. A publisher can publish a saved draft, or unpublish an existing entry. Trash is recoverable and restored entries stay unpublished until explicitly published. Existing paths stay fixed to preserve links.
+
+Use **Rebuild local preview** with a build-enabled account to render changes in Astro. The CMS is a local editorial service. Media is referenced by URL. Site configuration, templates, ads, quizzes, and external identity providers remain separate from editorial content.
+
+## Search release
+
+Preview builds default to noindex and a restrictive robots.txt. The release build requires `SK_INDEXABLE=1`. Confirm canonical and redirect parity, robots and sitemap behavior, title and structured data, and Search Console coverage on the authorized hostname. The CMS can set a search description and a visible direct answer. AEO relies on clear editorial answers and the same crawlable, trustworthy content used for search.
+
+## CMS access operating procedure
+
+- Stop the local CMS before issuing or reissuing the initial owner login. Run `npm run cms:bootstrap` and open the ignored `data/cms-owner-once.txt` file locally. It expires after one hour. Start `npm run cms` and immediately replace the temporary password after signing in. A temporary login can start one session only. If that session is lost, stop the CMS and reissue the owner credential before onboarding is complete.
+- Create named accounts with minimal permissions. Communicate their temporary credentials through the approved private channel. They expire in 24 hours and must be changed before the account can use the CMS. Disable departing accounts promptly. Credential changes revoke existing sessions.
+- Configure `SK_SMTP_HOST`, `SK_SMTP_PORT`, `SK_SMTP_USER`, `SK_SMTP_PASSWORD`, and `SK_SMTP_FROM` through the private runtime environment. Use the provider's authorized sender. The recovery address is the central owner mailbox. Verify the requester before privately assisting another account. Never share codes in chat or commit them. Codes expire in ten minutes, are single-use, and are limited to five guesses.
+- Keep the CMS bound to loopback. Before hosted use, add an HTTPS deployment configuration, secure cookies, external rate limiting, and a private persistent store with tested backups. For now, authentication and recovery rate limits are local to the process and resets are invalidated on restart.

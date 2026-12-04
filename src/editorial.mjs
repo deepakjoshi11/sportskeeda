@@ -14,7 +14,18 @@ export const entries = async () => {
       if (error.code !== 'ENOENT') throw error;
     }
   }
-  return [...rows, ...wire].sort((a,b) => Date.parse(b.date) - Date.parse(a.date));
+  let entries = {};
+  try {
+    entries = JSON.parse(await readFile(resolve(process.env.SK_CMS_STORE || 'data/cms.json'), 'utf8')).entries;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  const published = new Map(rows.map(post => [post.path, post]));
+  for (const [path, entry] of Object.entries(entries)) {
+    if (entry.deleted || entry.unpublished) published.delete(path);
+    else if (entry.published) published.set(path, entry.published);
+  }
+  return [...published.values(), ...wire].sort((a,b) => Date.parse(b.date) - Date.parse(a.date));
 };
 export const desks = {
   coverage: { title: 'All coverage' },
@@ -25,6 +36,3 @@ export const desks = {
   entertainment: { title: 'Entertainment News', categories: ['Entertainment News'] },
   celebrity: { title: 'Celebrity News', categories: ['Celebrity News'] }
 };
-
-
-

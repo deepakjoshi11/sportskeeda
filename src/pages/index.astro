@@ -7,7 +7,7 @@ import Layout from '../components/Layout.astro';
 import { entries, plain } from '../editorial.mjs';
 const entriesForEdition = (await entries()).filter(post => post.type === 'post');
 const posts = entriesForEdition.filter(post => !post.sourceUrl);
-const partnerStories = entriesForEdition.filter(post => post.sourceUrl).slice(0, 8);
+const partnerStories = entriesForEdition.filter(post => post.sourceUrl).slice(0, 5);
 const from = category => posts.filter(post => post.categories?.includes(category));
 const lead = from('Football').find(post => plain(post.title).includes('European Football Dynasties'));
 const cricket = from('Cricket').find(post => plain(post.title).includes('Legendary Dynasties'));
@@ -124,13 +124,19 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
         <a href={`#stories-${key}`} data-story-filter={key} aria-pressed={key === 'all'}>{label}</a>)}
     </div>
     <p class="sk-library-count" role="status"></p>
-    <div class="sk-library-grid">
-      {posts.map(post => <a href={post.path} data-story-topics={[...storyTopics(post), ...(games.includes(post) ? ['challenges'] : [])].join(' ')}>
+    <div class="sk-library-grid" id="sk-story-results">
+      {posts.map((post, index) => <a href={post.path} hidden={index >= 5} data-story-topics={[...storyTopics(post), ...(games.includes(post) ? ['challenges'] : [])].join(' ')}>
         {post.image && <img src={post.image} alt="" loading="lazy" decoding="async" />}
         <div><small>{post.categories?.find(category => category !== 'Uncategorized')}</small>
         <h3>{plain(post.title)}</h3></div>
       </a>)}
     </div>
+    <nav class="sk-library-pages" aria-label="Story pages" hidden>
+      <button type="button" data-story-page="-1" aria-controls="sk-story-results">← Previous</button>
+      <span data-story-page-label></span>
+      <button type="button" data-story-page="1" aria-controls="sk-story-results">Next →</button>
+    </nav>
+    <noscript><a href="/desk/coverage/">View all stories</a></noscript>
   </section>
 </Layout>
 <script>
@@ -206,33 +212,51 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
   const status = library?.querySelector('.sk-library-count');
   const filters = [...document.querySelectorAll<HTMLAnchorElement>('[data-story-filter]')];
   const cards = [...document.querySelectorAll<HTMLAnchorElement>('[data-story-topics]')];
+  if (!library) return;
+  const navigation = library.querySelector<HTMLElement>('.sk-library-pages')!;
+  const previous = navigation.querySelector<HTMLButtonElement>('[data-story-page="-1"]')!;
+  const next = navigation.querySelector<HTMLButtonElement>('[data-story-page="1"]')!;
+  const label = navigation.querySelector('[data-story-page-label]')!;
+  const pageSize = 5;
+  let page = 0;
+
   function renderStories() {
     const key = location.hash.startsWith('#stories-') ? location.hash.slice(9) : 'all';
     const active = filters.some(filter => filter.dataset.storyFilter === key) ? key : 'all';
     const query = search?.value.trim().toLowerCase() ?? '';
-    let shown = 0;
-    for (const card of cards) {
-      card.hidden = !(active === 'all' || card.dataset.storyTopics?.split(' ').includes(active)) ||
-        !(card.querySelector('h3')?.textContent?.toLowerCase().includes(query));
-      if (!card.hidden) shown++;
-    }
+    const matching = cards.filter(card =>
+      (active === 'all' || card.dataset.storyTopics?.split(' ').includes(active)) &&
+      card.querySelector('h3')?.textContent?.toLowerCase().includes(query));
+    const pageCount = Math.ceil(matching.length / pageSize);
+    page = Math.max(0, Math.min(page, pageCount - 1));
+    const first = page * pageSize;
+    const visible = new Set(matching.slice(first, first + pageSize));
+    for (const card of cards) card.hidden = !visible.has(card);
     for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.storyFilter === active));
-    if (status) status.textContent = shown ? `${shown} ${shown === 1 ? 'story' : 'stories'}` : 'No matching stories.';
+    if (status) status.textContent = matching.length
+      ? `Stories ${first + 1}–${first + visible.size} of ${matching.length}`
+      : 'No matching stories.';
+    navigation.hidden = pageCount <= 1;
+    label.textContent = `Page ${page + 1} of ${pageCount}`;
+    previous.disabled = page === 0;
+    next.disabled = page + 1 >= pageCount;
   }
   function navigateStories() {
+    page = 0;
     renderStories();
     if (location.hash.startsWith('#stories-')) library?.scrollIntoView();
   }
-  search?.addEventListener('input', renderStories);
-  if (library) {
-    addEventListener('hashchange', navigateStories);
-    document.addEventListener('astro:before-swap', () => removeEventListener('hashchange', navigateStories), { once: true });
+  search?.addEventListener('input', () => { page = 0; renderStories(); });
+  for (const button of [previous, next]) {
+    button.addEventListener('click', () => {
+      page += Number(button.dataset.storyPage);
+      renderStories();
+      library.scrollIntoView();
+      if (button.disabled) (button === next ? previous : next).focus({ preventScroll: true });
+    });
   }
+  addEventListener('hashchange', navigateStories);
+  document.addEventListener('astro:before-swap', () => removeEventListener('hashchange', navigateStories), { once: true });
   navigateStories();
   });
 </script>
-
-
-
-
-

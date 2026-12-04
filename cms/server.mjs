@@ -1,0 +1,375 @@
+import { createServer } from 'node:http';
+import { randomBytes, randomInt, createHmac, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
+import { recoveryAvailable, sendRecoveryCode } from './recovery.mjs';
+import { resolve } from 'node:path';
+import { servePreview } from './static-preview.mjs';
+import { spawn } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { escape as e, html, allowedPath } from '../content.mjs';
+
+const hosted = process.argv.includes('--staging');
+const prefix = hosted ? '/cms' : '';
+const port = Number((hosted && process.env.PORT) || process.env.SK_CMS_PORT || 4330);
+let previewDirectory = resolve('dist');
+let buildSlot = 0;
+const configuredOrigin = process.env.SK_CMS_ORIGIN;
+const origin = configuredOrigin ? new URL(configuredOrigin).origin : `http://127.0.0.1:${port}`;
+if (configuredOrigin && (!origin.startsWith('https://') || configuredOrigin !== origin)) {
+  throw Error('SK_CMS_ORIGIN must be an HTTPS origin without a path.');
+}
+if (hosted && !configuredOrigin) throw Error('Set SK_CMS_ORIGIN to the temporary HTTPS address.');
+const secureCookie = configuredOrigin ? '; Secure' : '';
+const cookiePath = prefix || '/';
+const root = new URL('../', import.meta.url);
+const store = process.env.SK_CMS_STORE ? pathToFileURL(process.env.SK_CMS_STORE) : new URL('data/cms.json', root);
+mkdirSync(new URL('data/', root), { recursive: true });
+function read(url, fallback) {
+  try { return JSON.parse(readFileSync(url, 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return fallback; throw error; }
+}
+const db = read(store, { users: [], entries: {}, audit: [] });
+const originals = new Map(read(new URL('data/wordpress.json', root), []).map(post => [post.path, post]));
+const permissions = { create: 'Create drafts', edit: 'Edit drafts', publish: 'Publish or unpublish', delete: 'Trash or restore content', users: 'Manage logins and permissions', build: 'Rebuild the local preview' };
+const sessions = new Map();
+const resets = new Map();
+const recoveryKey = randomBytes(32);
+const codeHash = (username, code) => createHmac('sha256', recoveryKey).update(`${username}:${code}`).digest();
+let recoveryRequests = [];
+const revoke = username => {
+  for (const [id, value] of sessions) if (value.username === username) sessions.delete(id);
+};
+const bootstrapFile = new URL('data/cms-owner-once.txt', root);
+const secret = () => randomBytes(32).toString('base64url');
+const digest = value => createHash('sha256').update(value).digest('hex');
+function passwordRecord(value) {
+  const salt = secret();
+  return { salt, hash: scryptSync(value, salt, 64).toString('hex') };
+}
+function save(actor, action, target, change) {
+  const updated = structuredClone(db);
+  change(updated);
+  updated.audit.unshift({ actor, action, target, at: new Date().toISOString() });
+  updated.audit = updated.audit.slice(0, 500);
+  const tmp = new URL(`cms-${secret()}.tmp`, store);
+  writeFileSync(tmp, JSON.stringify(updated, null, 2), { mode: 0o600, flag: 'wx' });
+  renameSync(tmp, store);
+  Object.assign(db, updated);
+}
+const check = (user, action) => Boolean(user?.active && (user.owner || user.permissions.includes(action)));
+const field = (name, label, value = '', type = 'text') =>
+  `<label>${label}<input name="${name}" type="${type}" value="${e(value)}">${type === "password" ? '<button type="button" data-password-toggle aria-pressed="false" hidden>Show password</button>' : ""}</label>`;
+const area = (name, label, value = '') => `<label>${label}<textarea name="${name}">${e(value)}</textarea></label>`;
+const csrf = session => `<input type="hidden" name="csrf" value="${session.csrf}">`;
+const form = (action, body, session) => `<form method="post" action="${action}">${session ? csrf(session) : ''}${body}</form>`;
+const button = (text, action = '') => `<button${action ? ` name="action" value="${action}"` : ''}>${text}</button>`;
+const accountFields = user => field('username', 'Username', user?.username) + field('password', user ? 'New password (optional, at least 12 characters)' : 'Password (at least 12 characters)', '', 'password');
+function passwordValid(value) { return value.length >= 12 && value.length <= 200; }
+if (process.argv.includes('--bootstrap-owner')) {
+  if (process.env.SK_CMS_TEST_SETUP) throw Error('Bootstrap is unavailable in test setup.');
+  const owner = db.users.find(account => account.owner);
+  if (owner && !owner.mustChange) throw Error('An owner password is already active. Use the recovery flow.');
+  const username = owner?.username ?? 'sportskeeda-owner';
+  const temporary = secret();
+  const availableUntil = Date.now() + 60 * 60000;
+  const credentials = passwordRecord(temporary);
+  try { unlinkSync(bootstrapFile); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  writeFileSync(bootstrapFile, `Username: ${username}\nTemporary password: ${temporary}\nExpires: ${new Date(availableUntil).toISOString()}\n`, { mode: 0o600, flag: 'wx' });
+  save(username, 'temporary-owner-issued', username, updated => {
+    const account = updated.users.find(user => user.owner);
+    const patch = { username, ...credentials, active: true, owner: true, permissions: [], mustChange: true, availableUntil, used: false };
+    if (account) Object.assign(account, patch); else updated.users.push(patch);
+  });
+  console.log('One-time owner login saved to data/cms-owner-once.txt.');
+  process.exit(0);
+}
+const missing = 'This account does not have permission for that action.';
+let build = 'No preview build run from the CMS yet.';
+let building = false;
+let attempts = [];
+function page(res, status, title, body, user, session) {
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
+  const document = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${e(title)} | Sports Keeda CMS</title><link rel="stylesheet" href="/cms.css"><script src="/password.js" defer></script><header><a href="/">Sports Keeda <b>CMS</b></a>${user ? form('/logout', button('Sign out'), session) : ''}</header><main><h1>${e(title)}</h1>${body}</main></html>`;
+  res.end(prefix ? document.replace(/\b(href|action|src)="\/(?!\/)/g, '$1="' + prefix + '/') : document);
+}
+function redirect(res, path) { res.writeHead(303, { Location: prefix + path }); res.end(); }
+async function readForm(req) {
+  if (!req.headers['content-type']?.startsWith('application/x-www-form-urlencoded')) throw new Error('Invalid form.');
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 350000) throw new Error('Form is too large.');
+    chunks.push(chunk);
+  }
+  return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+}
+function effective(path) {
+  return db.entries[path]?.draft ?? db.entries[path]?.published ?? originals.get(path);
+}
+function entryState(path) {
+  const row = db.entries[path];
+  if (row?.deleted) return 'Trash';
+  if (row?.draft) return row.published || originals.has(path) && !row.unpublished ? 'Draft changes' : 'Draft';
+  return row?.unpublished ? 'Unpublished' : 'Published';
+}
+function editor(path, user, session) {
+  const post = path ? effective(path) : undefined;
+  if (path && !post) return '<p>Content unavailable.</p>';
+  if (entryState(path) === 'Trash') {
+    return check(user, 'delete') ? form('/content', `<input type="hidden" name="original" value="${e(path)}">${button('Restore from trash', 'restore')}`, session) : '<p>In trash.</p>';
+  }
+  const tools = [
+    check(user, path ? 'edit' : 'create') && button('Save draft', 'draft'),
+    check(user, 'publish') && check(user, path ? 'edit' : 'create') && button('Publish entered content', 'publish'),
+    path && db.entries[path]?.draft && check(user, 'publish') && button('Publish saved draft', 'publish-saved'),
+    path && check(user, 'publish') && button('Unpublish', 'unpublish'),
+    path && check(user, 'delete') && button('Move to trash', 'delete'),
+  ].filter(Boolean).join(' ');
+  return form('/content', `<input type="hidden" name="original" value="${e(path)}">
+    <input type="hidden" name="revision" value="${db.entries[path]?.revision ?? 0}">
+    ${path ? `<p>URL <code>${e(path)}</code> · ${entryState(path)}</p>` : field('path', 'URL path (example /match-report/)')}
+    ${field('title', 'Headline', post?.title)}${field('author', 'Writer name', post?.author)}
+    <label>Content type<select name="type"><option value="post">Article</option><option value="page"${post?.type === 'page' ? ' selected' : ''}>Page</option></select></label>
+    ${field('categories', 'Categories (comma separated)', post?.categories?.join(', '))}
+    ${field('image', 'Featured image HTTPS URL', post?.image, 'url')}
+    ${area('excerpt', 'Standfirst', post?.excerpt)}${area('seoDescription', 'Search description', post?.seoDescription)}
+    ${area('directAnswer', 'At a glance (answer visible on the article)', post?.directAnswer)}
+    ${area('body', 'Article body (safe HTML)', post?.body)}
+    <div class="actions">${tools}</div>`, session);
+}
+const passwordScript = readFileSync(new URL('./password.js', import.meta.url));
+const stylesheet = readFileSync(new URL('./style.css', import.meta.url));
+createServer(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+  if (configuredOrigin) res.setHeader('Strict-Transport-Security', 'max-age=86400');
+  if (req.headers.host !== new URL(origin).host) return page(res, 400, 'Invalid host', '');
+  const url = new URL(req.url, origin);
+  if (hosted && url.pathname === prefix) {
+    return redirect(res, '/');
+  }
+  if (hosted && !url.pathname.startsWith(prefix + '/')) {
+    try { return await servePreview(req, res, url, previewDirectory); }
+    catch { if (!res.headersSent) res.writeHead(400).end('Preview request failed'); return; }
+  }
+  if (hosted) url.pathname = url.pathname.slice(prefix.length);
+  const token = /(?:^|;\s*)sk_cms=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
+  const key = token && digest(token);
+  const session = key && sessions.get(key);
+  const user = session?.expires > Date.now() && db.users.find(item => item.username === session.username && item.active);
+  try {
+    if (req.method === 'GET' && url.pathname === '/password.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+      return res.end(passwordScript);
+    }
+    if (req.method === 'GET' && url.pathname === '/cms.css') {
+      res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' });
+      return res.end(stylesheet);
+    }
+    if (req.method === 'POST') {
+      if (req.headers.origin !== origin) return page(res, 403, 'Request rejected', '');
+      const values = await readForm(req);
+      const get = name => values.get(name)?.trim() ?? '';
+      const password = values.get('password') ?? '';
+      const username = get('username').toLowerCase();
+      if (url.pathname === '/setup' && process.env.SK_CMS_TEST_SETUP === '1' && process.env.SK_CMS_STORE && !db.users.length) {
+        if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username) || !passwordValid(password)) throw Error('Enter a valid username and a password of 12–200 characters.');
+        save(username, 'setup', username, updated => updated.users.push({ username, ...passwordRecord(password), active: true, owner: true, permissions: [] }));
+        return redirect(res, '/');
+      }
+      if (url.pathname === '/forgot') {
+        const now = Date.now();
+        recoveryRequests = recoveryRequests.filter(at => now - at < 3600000);
+        const account = db.users.find(item => item.username === username && item.active);
+        if (recoveryAvailable && recoveryRequests.length < 5 && account && now - (resets.get(username)?.issued ?? 0) > 60000) {
+          recoveryRequests.push(now);
+          const code = String(randomInt(0, 1000000)).padStart(6, '0');
+          const pending = { hash: codeHash(username, code), issued: now, expires: now + 600000, tries: 0 };
+          resets.set(username, pending);
+          try { await sendRecoveryCode(username, code); }
+          catch { if (resets.get(username) === pending) resets.delete(username); console.error('CMS recovery email delivery failed.'); }
+        }
+        return redirect(res, '/?reset');
+      }
+      if (url.pathname === '/reset') {
+        const request = resets.get(username);
+        const code = get('code');
+        if (!passwordValid(password)) throw Error('Choose a password of 12–200 characters.');
+        if (!request || request.expires <= Date.now() || request.tries >= 5 || !/^\d{6}$/.test(code)) {
+          return page(res, 400, 'Recovery code not accepted', '<a href="/?forgot">Request a new code</a>');
+        }
+        request.tries++;
+        if (!timingSafeEqual(request.hash, codeHash(username, code))) return page(res, 400, 'Recovery code not accepted', '<a href="/?reset">Try again</a>');
+        const account = db.users.find(item => item.username === username && item.active);
+        if (!account) return page(res, 400, 'Recovery code not accepted', '');
+        const credentials = passwordRecord(password);
+        save(username, 'password-recovered', username, updated => {
+          Object.assign(updated.users.find(item => item.username === username), credentials, { mustChange: false, used: true });
+        });
+        resets.delete(username);
+        revoke(username);
+        if (account.owner) { try { unlinkSync(bootstrapFile); } catch {} }
+        return redirect(res, '/');
+      }
+      if (url.pathname === '/login') {
+        attempts = attempts.filter(at => Date.now() - at < 60000);
+        if (attempts.length >= 8) return page(res, 429, 'Try again in a minute', '');
+        attempts.push(Date.now());
+        const account = db.users.find(item => item.username === username && item.active);
+        const candidate = scryptSync(password.slice(0, 200), account?.salt ?? 'invalid-account-salt', 64);
+        if (!account || account.mustChange && (account.used || account.availableUntil <= Date.now()) || password.length > 200 || !timingSafeEqual(candidate, Buffer.from(account.hash, 'hex'))) return page(res, 401, 'Sign-in failed', '<a href="/">Try again</a>');
+        if (account.mustChange) {
+          save(username, 'temporary-password-used', username, updated => { updated.users.find(item => item.username === username).used = true; });
+        }
+        attempts = [];
+        for (const [id, value] of sessions) if (value.expires <= Date.now()) sessions.delete(id);
+        const fresh = secret();
+        sessions.set(digest(fresh), { username, csrf: secret(), expires: Date.now() + 8 * 3600000 });
+        res.setHeader('Set-Cookie', `sk_cms=${fresh}; Path=${cookiePath}; HttpOnly; SameSite=Strict; Max-Age=28800${secureCookie}`);
+        return redirect(res, '/');
+      }
+      if (!user || get('csrf') !== session.csrf) return page(res, 403, 'Request rejected', '');
+      if (url.pathname === '/logout') {
+        sessions.delete(key);
+        res.setHeader('Set-Cookie', `sk_cms=; Path=${cookiePath}; HttpOnly; SameSite=Strict; Max-Age=0${secureCookie}`);
+        return redirect(res, '/');
+      }
+      if (url.pathname === '/change-password') {
+        if (!passwordValid(password) || timingSafeEqual(scryptSync(password, user.salt, 64), Buffer.from(user.hash, 'hex'))) {
+          throw Error('Choose a different password of 12–200 characters.');
+        }
+        if (!user.mustChange) {
+          const current = values.get('current') ?? '';
+          if (current.length > 200 || !timingSafeEqual(scryptSync(current, user.salt, 64), Buffer.from(user.hash, 'hex'))) throw Error('The current password is incorrect.');
+        }
+        save(user.username, 'password-changed', user.username, updated => {
+          Object.assign(updated.users.find(item => item.username === user.username), passwordRecord(password), { mustChange: false });
+        });
+        resets.delete(user.username);
+        revoke(user.username);
+        if (user.owner) { try { unlinkSync(bootstrapFile); } catch {} }
+        res.setHeader('Set-Cookie', `sk_cms=; Path=${cookiePath}; HttpOnly; SameSite=Strict; Max-Age=0${secureCookie}`);
+        return redirect(res, '/');
+      }
+      if (user.mustChange) return page(res, 403, 'Change the temporary password first', '<a href="/">Continue</a>');
+      if (url.pathname === '/content') {
+        const path = get('original') || get('path');
+        const action = get('action');
+        const existing = effective(path);
+        const row = db.entries[path];
+        if (!allowedPath(path) || /^\/(?:desk|wire|brand|cms|_astro)(?:\/|$)/i.test(path)) throw Error('Enter a valid, unused article or page path.');
+        if (!get('original') && (existing || path !== path.toLowerCase() || /\./.test(path))) throw Error('Use a unique lowercase URL without dots.');
+        if (get('original') && !existing) throw Error('Content unavailable.');
+        const need = { draft: existing ? 'edit' : 'create', publish: existing ? 'edit' : 'create', 'publish-saved': 'publish', unpublish: 'publish', delete: 'delete', restore: 'delete' }[action];
+        if (!need || !check(user, need) || action === 'publish' && !check(user, 'publish')) return page(res, 403, 'Access denied', missing, user, session);
+        if ((row?.revision ?? 0) !== Number(get('revision')) && action !== 'restore') throw Error('This entry changed. Reopen it before saving.');
+        if (row?.deleted && action !== 'restore') throw Error('Restore this item before making changes.');
+        let post;
+        if (action === 'publish-saved') {
+          post = row?.draft;
+          if (!post) throw Error('No saved draft.');
+        }
+        if (action === 'draft' || action === 'publish') {
+          const title = get('title');
+          const body = html(get('body'));
+          const image = get('image');
+          if (!title || title.length > 240 || !body.trim()) throw Error('Enter a headline and article body.');
+          if (image && new URL(image).protocol !== 'https:') throw Error('Use an HTTPS featured image.');
+          post = { ...existing, path, title: e(title), body, author: get('author'), image,
+            categories: get('categories').split(',').map(item => item.trim()).filter(Boolean),
+            type: get('type') === 'page' ? 'page' : 'post', excerpt: get('excerpt'), seoDescription: get('seoDescription'),
+            directAnswer: get('directAnswer'), date: existing?.date ?? new Date().toISOString(), modified: new Date().toISOString() };
+        }
+        save(user.username, action, path, updated => {
+          const entry = updated.entries[path] ??= {};
+          entry.revision = (entry.revision ?? 0) + 1;
+          if (action === 'draft') entry.draft = post;
+          if (action.startsWith('publish')) {
+            entry.published = post;
+            entry.unpublished = false;
+            delete entry.draft;
+          }
+          if (action === 'unpublish') entry.unpublished = true;
+          if (action === 'delete') entry.deleted = true;
+          if (action === 'restore') { entry.deleted = false; entry.unpublished = true; }
+        });
+        return redirect(res, '/?edit=' + encodeURIComponent(path));
+      }
+      if (url.pathname === '/accounts') {
+        if (!check(user, 'users')) return page(res, 403, 'Access denied', missing, user, session);
+        const account = db.users.find(item => item.username === username);
+        if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username) || account?.owner || username === user.username ||
+            Boolean(account) !== (get('mode') === 'edit') || ((!account || password) && !passwordValid(password))) throw Error('Check the username and password. The owner and your own permissions cannot be changed here.');
+        const selected = values.getAll('permissions').filter(permission => Object.hasOwn(permissions, permission) && check(user, permission));
+        if (account && !user.owner && account.permissions.some(permission => !check(user, permission))) {
+          return page(res, 403, 'Access denied', missing, user, session);
+        }
+        save(user.username, 'account', username, updated => {
+          const record = updated.users.find(item => item.username === username) ?? { username, owner: false };
+          if (!account) updated.users.push(record);
+          Object.assign(record, { active: values.has('active'), permissions: selected }, password ? { ...passwordRecord(password), mustChange: true, used: false, availableUntil: Date.now() + 86400000 } : {});
+        });
+        revoke(username);
+        resets.delete(username);
+        return redirect(res, '/?accounts');
+      }
+      if (url.pathname === '/build') {
+        if (!check(user, 'build')) return page(res, 403, 'Access denied', missing, user, session);
+        if (!building) {
+          building = true;
+          build = 'Building…';
+          const target = hosted ? resolve('data', `staging-build-${buildSlot}`) : resolve('dist');
+          const child = spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build', '--outDir', target], {
+            cwd: fileURLToPath(root), env: { ...process.env, SK_INDEXABLE: '0' }, stdio: 'ignore', windowsHide: true,
+          });
+          child.once('error', () => { building = false; build = 'Build could not start.'; });
+          child.once('exit', code => { if (hosted && code === 0) { previewDirectory = target; buildSlot = 1 - buildSlot; } building = false; build = code === 0 ? 'Preview rebuilt.' : 'Build failed. Run npm run build to see diagnostics.'; });
+        }
+        return redirect(res, '/');
+      }
+      return page(res, 404, 'Page unavailable', '', user, session);
+    }
+    if (req.method !== 'GET' || url.pathname !== '/') return page(res, 404, 'Page unavailable', '');
+    if (url.searchParams.has('forgot')) return page(res, 200, 'Forgot password',
+      recoveryAvailable ? form('/forgot', field('username', 'Username') + button('Email a recovery code'))
+        : '<p>Email recovery is unavailable until the CMS operator configures SMTP.</p><a href="/">Back to sign in</a>');
+    if (url.searchParams.has('reset')) return page(res, 200, 'Reset password',
+      '<p>If the account is eligible and email delivery succeeds, a code will arrive in the recovery inbox.</p>' +
+      form('/reset', field('username', 'Username') + field('code', 'Six-digit code') + field('password', 'New password', '', 'password') + button('Set password')));
+    if (!user) return page(res, 200, 'Sign in', form('/login', accountFields() + button('Sign in')) + '<a href="/?forgot">Forgot password?</a>');
+    if (user.mustChange || url.searchParams.has('password')) return page(res, 200, 'Change password',
+      form('/change-password', (user.mustChange ? '<p>Set a permanent password to unlock the CMS.</p>' : field('current', 'Current password', '', 'password')) +
+        field('password', 'New password (at least 12 characters)', '', 'password') + button('Set password'), session), user, session);
+    const menu = `<nav><a href="/">Content</a><a href="/?password">Change password</a>${check(user, 'create') ? '<a href="/?new">New content</a>' : ''}${check(user, 'users') ? '<a href="/?accounts">Users and permissions</a>' : ''}</nav>`;
+    if (url.searchParams.has('accounts')) {
+      if (!check(user, 'users')) return page(res, 403, 'Access denied', missing, user, session);
+      const accounts = db.users.filter(item => !item.owner && item.username !== user.username);
+      const editing = accounts.find(item => item.username === url.searchParams.get('user'));
+      const boxes = Object.entries(permissions).filter(([name]) => check(user, name)).map(([name, label]) =>
+        `<label class="check"><input name="permissions" value="${name}" type="checkbox"${editing?.permissions.includes(name) ? ' checked' : ''}>${label}</label>`).join('');
+      return page(res, 200, 'Users and permissions', menu +
+        `<ul>${accounts.map(item => `<li><a href="/?accounts&user=${encodeURIComponent(item.username)}">${e(item.username)}</a> · ${item.active ? 'Active' : 'Disabled'}</li>`).join('')}</ul><a href="/?accounts">New login</a>` +
+        form('/accounts', `<input type="hidden" name="mode" value="${editing ? 'edit' : 'new'}">` +
+          (editing ? `<input type="hidden" name="username" value="${e(editing.username)}"><h2>${e(editing.username)}</h2>` + field('password','New password (optional)', '', 'password') : accountFields()) +
+          `<fieldset><legend>Permissions</legend>${boxes}<label class="check"><input type="checkbox" name="active"${!editing || editing.active ? ' checked' : ''}>Login enabled</label></fieldset>` + button('Save login'), session), user, session);
+    }
+    if (url.searchParams.has('edit') || url.searchParams.has('new')) {
+      if (url.searchParams.has('new') && !check(user, 'create')) return page(res, 403, 'Access denied', missing, user, session);
+      return page(res, 200, url.searchParams.has('new') ? 'New content' : 'Edit content', menu + editor(url.searchParams.get('edit') ?? '', user, session), user, session);
+    }
+    const paths = [...new Set([...originals.keys(), ...Object.keys(db.entries)])];
+    const query = (url.searchParams.get('q') ?? '').toLowerCase();
+    const results = paths.filter(path => !query || `${path} ${effective(path)?.title}`.toLowerCase().includes(query));
+    return page(res, 200, 'Editorial desk', menu + `<p>Signed in as ${e(user.username)}. ${e(build)}</p>` +
+      (check(user, 'build') ? form('/build', button('Rebuild local preview'), session) : '') +
+      '<form method="get"><label>Search content<input name="q" value="' + e(query) + '"></label><button>Find</button></form>' +
+      `<ul class="entries">${results.map(path => `<li><a href="/?edit=${encodeURIComponent(path)}">${effective(path)?.title ? html(effective(path).title).replace(/<[^>]*>/g, '') : e(path)}</a><small>${entryState(path)}</small></li>`).join('')}</ul>`, user, session);
+  } catch (error) {
+    const message = error.code ? 'The CMS could not save this request.' : error.message;
+    return page(res, 400, 'Check the request', `<p>${e(message)}</p><a href="/">Return to the editorial desk</a>`, user, session);
+  }
+}).listen(port, hosted ? '0.0.0.0' : '127.0.0.1', () => console.log(`Sports Keeda CMS · ${origin}`));

@@ -1,6 +1,6 @@
 # Sports Keeda Node.js migration preview
 
-Run `npm ci`, then `node import-wordpress.mjs` to populate the local content store. Run `npm run build` and `npx astro preview` to open the Astro site. The legacy Node preview is available through `npm start`. Imported content, build output, and installed dependencies are ignored by Git.
+Run `npm ci`, then `node import-wordpress.mjs` to populate the local content store. Run `npm run build` and `npx astro preview` to open the Astro site. The legacy Node preview is available through `npm run preview:legacy`. Imported content, build output, and installed dependencies are ignored by Git.
 
 The public WordPress REST import is repeatable with `node import-wordpress.mjs`. An exported REST-shaped JSON array can be supplied as the first argument. Preserve the original article paths and dates. This snapshot accesses existing featured/inline media URLs. For migration, obtain a complete WordPress database and uploads backup and transfer media to durable storage. Compare the route inventory against sitemap and access logs, including year/category archives, author and tag pages, pagination, redirects, query strings, comments, legal pages, embeds and custom blocks. The preview sanitizes article HTML. Verify all interactive campaign pages separately. Reproduce title metadata, structured data, canonical tags, sitemap and robots behavior before release. Preview indexing is disabled.
 
@@ -10,3 +10,20 @@ Revenue parity is a release gate. The saved public evidence includes Taboola pub
 
 Before cutover, verify the original and staging URL maps and tagged pages, compare delivery diagnostics and reporting, freeze a final content delta, and retain a tested rollback to the WordPress origin. Deployment is a separate release after local and account-backed staging verification.
 
+
+## Editorial CMS and release search settings
+
+Run `npm run cms` and open http://127.0.0.1:4330/ to create the local owner login. Run `node scripts/check-cms.mjs` for the isolated permission smoke test. See [design notes](docs/DESIGN.md) for the workflow and preview/release indexing settings.
+
+
+## Hostinger staging deployment
+
+Create a new Node.js web app on a temporary HTTPS domain. Use Node 24 and this repository. The build command is `npm run build`. The runtime command is `npm start`. The site is at `/` and the CMS is at `/cms/`.
+
+Set `SK_CMS_ORIGIN` to the exact temporary HTTPS origin with no trailing slash. The reverse proxy must preserve the public Host header. Leave `SK_INDEXABLE` unset for staging. Set `SK_CMS_STORE` to an absolute filename in a writable, persistent server directory that is outside the web root and survives deployments. Run one app instance against that store. The public WordPress snapshot is pulled during the build if a local copy is absent.
+
+From the server shell, in the app directory and with the same `SK_CMS_STORE`, run `npm run cms:bootstrap` while the app is stopped or before its first start. Read `data/cms-owner-once.txt` privately and sign in at `/cms/` before the credential expires. Use staging credentials. The owner must set a permanent password on the first sign-in. Configure `SK_RECOVERY_EMAIL` and the `SK_SMTP_*` settings through the runtime environment to enable recovery email.
+
+After publishing, use **Rebuild local preview** in the CMS to make the updated static pages visible. A failed build leaves the previously served version in place. `npm start` builds from the persistent store on restart. Run `node scripts/check-cms.mjs --staging` after building to smoke-test the CMS and served pages locally.
+
+Staging ad placements render mock units. Live tags require the authorized hostname and verified publisher and consent configuration.
