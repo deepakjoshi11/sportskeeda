@@ -7,7 +7,8 @@ import { screenTransition } from '../lib/motion';
 const { title, path = '/', description, article, noindex = false } = Astro.props;
 const canonical = new URL(path, 'https://sportskeeda.co.in').href;
 const navigation = [['/', 'Home'], ['/#stories-all', 'Sports'], ['/#stories-football', 'Football'],
-  ['/#stories-cricket', 'Cricket'], ['/#stories-culture', 'Off the field'], ['/#play', 'Play']];
+  ['/#stories-cricket', 'Cricket'], ['/#stories-culture', 'Off the field'], ['/#play', 'Play'], ['/contact/', 'Contact'],
+  ['/terms-and-conditions/', 'Terms & Conditions']];
 const indexable = process.env.SK_INDEXABLE === '1' && !noindex && !article?.sourceUrl;
 const summary = description || 'Independent coverage of sports, entertainment and celebrity news.';
 const publisher = {
@@ -45,7 +46,13 @@ const schema = path === '/' ? {
   <LiveAds />
 </head><body id="top">
   <a class="skip" href="#content">Skip to content</a>
-  <header class="masthead" transition:persist="sportskeeda-header"><div class="masthead-top">
+  <header class="masthead" transition:persist="sportskeeda-header">
+    <div class="sk-dispatch-bar">
+      <time class="sk-dispatch-clock" data-dispatch-clock aria-label="India Standard Time"></time>
+      <p><span class="sk-dispatch-dot" aria-hidden="true"></span>Live from the ground. Built for fans.</p>
+      <a href="https://sportskeeda.co.in/#">Read Now! <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="masthead-top">
     <a class="brand" transition:name="logo" href="/" aria-label="Sports Keeda home">
       <img class="sk-mark" src="/brand/keeda.svg" alt="" width="32" height="32" />
       <span class="sk-wordmark" aria-hidden="true">{[..."Sportskeeda"].map((letter, index) => <span class:list={{"sk-keeda-letter": index >= 6}} style={`--letter:${index}`}>{letter}</span>)}</span>
@@ -90,10 +97,11 @@ const schema = path === '/' ? {
       </a>
     </div>
     <div class="sk-footer-bottom">
-      <small>© Sports Keeda</small>
+      <small>Copyright © 2026 sportskeeda.co.in. All rights reserved.</small>
       <nav aria-label="Policies"><a href="/privacy-policy/">Privacy</a><a href="/terms-and-conditions/">Terms</a></nav>
       <button class="sk-replay" type="button" id="sk-replay">Replay intro</button><a href="#top">Back to top ↑</a>
     </div>
+    <p class="sk-footer-disclaimer">This website (sportskeeda.co.in) is an independently owned and operated sports news publication. It is not affiliated with, endorsed by, or connected to Sportskeeda.com or its parent company in any way. Any resemblance in name is coincidental.</p>
   </footer>
 </body></html>
 
@@ -101,6 +109,7 @@ const schema = path === '/' ? {
 
 <script>
   import '../scripts/motion';
+  import '../scripts/dispatch';
   document.addEventListener('astro:page-load', () => {
   const panel = document.querySelector("#sk-stats");
   const options = document.querySelector('.sk-streak-options');
@@ -180,55 +189,6 @@ const schema = path === '/' ? {
         prompt.textContent = 'Questions could not load. Close and reopen to retry.';
       }
     });
-  }
-  document.querySelector('#sk-replay')?.addEventListener('click', () => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    try { localStorage.removeItem('sk_intro_seen'); } catch {}
-    if (location.pathname === '/' && !location.hash) location.reload();
-    else location.assign('/');
-  });
-  const mark = document.querySelector('.sk-mark');
-  if (mark && location.pathname === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    try {
-      if (!localStorage.getItem('sk_intro_seen')) {
-        localStorage.setItem('sk_intro_seen', '1');
-        const kickoff = document.createElement('div');
-        kickoff.className = 'sk-kickoff';
-        kickoff.setAttribute('aria-hidden', 'true');
-        const player = document.createElement('span');
-        player.className = 'sk-kick-player';
-        const leg = document.createElement('i');
-        player.append(leg);
-        const ball = document.createElement('span');
-        ball.className = 'sk-kick-ball';
-        ball.textContent = '⚽';
-        kickoff.append(player, ball);
-        document.body.append(kickoff);
-        const target = mark.getBoundingClientRect();
-        const start = ball.getBoundingClientRect();
-        const flight = ball.animate([
-          { transform: 'translate(0,0) scale(1) rotate(0deg)' },
-          { transform: 'translate(20vw,-38vh) scale(.85) rotate(330deg)', offset: .55 },
-          { transform: `translate(${target.left - start.left}px,${target.top - start.top}px) scale(.65) rotate(720deg)` },
-        ], { delay: 360, duration: 1120, easing: 'cubic-bezier(.35, .12, .38, 1)', fill: 'forwards' });
-        const skip = () => { flight.cancel(); kickoff.remove(); };
-        const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') skip(); };
-        document.addEventListener('astro:before-swap', skip, { once: true });
-        addEventListener('keydown', onKey);
-        addEventListener('pointerdown', skip, { once: true, capture: true });
-        flight.finished.then(() => {
-          kickoff.remove();
-          document.querySelector('.sk-wordmark')?.animate(
-            [{ opacity: .65, transform: 'translateX(-4px)' }, { opacity: 1, transform: 'translateX(0)' }],
-            { duration: 420, easing: 'ease-out' },
-          );
-        }, () => kickoff.remove()).finally(() => {
-          document.removeEventListener('astro:before-swap', skip);
-          removeEventListener('keydown', onKey);
-          removeEventListener('pointerdown', skip, true);
-        });
-      }
-    } catch {}
   }
   });
 </script>

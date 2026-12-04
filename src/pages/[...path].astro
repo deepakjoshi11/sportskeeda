@@ -16,6 +16,7 @@ export async function getStaticPaths() {
 const { post, related } = Astro.props;
 const title = plain(post.title);
 const isArticle = post.type === 'post';
+const isInfoPage = ['/contact/', '/terms-and-conditions/'].includes(post.path);
 const placements = articlePlacements[post.path];
 const footballDynasties = post.path === '/the-legacy-of-european-football-dynasties/';
 const importedBody = html(post.body);
@@ -46,7 +47,7 @@ const date = post.date && Number.isFinite(Date.parse(post.date)) ?
   {isArticle && <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Latest</a>
     {desk && <a href={`/desk/${desk[0]}/`}>{desk[1].title}</a>}
   </nav>}
-  <div class:list={["sk-article-layout", {"sk-article-with-rail": post.type === "post"}]}><article class="story" data-reading={post.type === "post" ? title : undefined}>
+  <div class:list={["sk-article-layout", {"sk-article-with-rail": post.type === "post"}]}><article class:list={["story", {"sk-info-page": isInfoPage}]} data-reading={post.type === "post" ? title : undefined}>
     <span class="label">{post.categories?.[0]}</span><h1>{title}</h1>
     {isArticle && (post.author || date) && <p class="byline">{post.author}{post.author && date && ' · '}{date && <time datetime={post.date}>{date}</time>}</p>}
     {post.image && <img src={post.image} alt="" fetchpriority="high" />}
