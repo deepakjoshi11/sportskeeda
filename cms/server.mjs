@@ -107,6 +107,58 @@ const missing = 'This account does not have permission for that action.';
 let build = 'No preview build run from the CMS yet.';
 let building = false;
 let attempts = [];
+const stagingFeeds = hosted && origin === 'https://hybrid-sienna-aardvark-56.hostingersite.com';
+let publishedFeedSnapshot;
+function runPreviewCommand(args, env = process.env) {
+  return new Promise(resolveExit => {
+    const child = spawn(process.execPath, args, {
+      cwd: fileURLToPath(root), env, stdio: 'inherit', windowsHide: true, timeout: 180000,
+    });
+    child.once('error', () => resolveExit(false));
+    child.once('exit', code => resolveExit(code === 0));
+  });
+}
+
+async function rebuildPreview({ refreshFeeds = false } = {}) {
+  if (building) return;
+  building = true;
+  build = 'Building…';
+  let feedSnapshot;
+  try {
+    if (refreshFeeds) {
+      const snapshot = new URL('data/feeds-preview.json', root);
+      await runPreviewCommand(['feeds.mjs', '--preview']);
+      const current = read(snapshot, []);
+      feedSnapshot = JSON.stringify(current);
+      if (current.length === 0 || publishedFeedSnapshot === feedSnapshot) {
+        build = 'No new feed links.';
+        return;
+      }
+    }
+    const target = hosted ? resolve('data', `staging-build-${buildSlot}`) : resolve('dist');
+    const ok = await runPreviewCommand(['node_modules/astro/bin/astro.mjs', 'build', '--outDir', target], {
+      ...process.env,
+      SK_INDEXABLE: indexableSite ? '1' : '0',
+      SK_FEED_PREVIEW: stagingFeeds ? '1' : process.env.SK_FEED_PREVIEW ?? '0',
+    });
+    if (hosted && ok) {
+      previewDirectory = target;
+      buildSlot = 1 - buildSlot;
+      if (feedSnapshot) publishedFeedSnapshot = feedSnapshot;
+    }
+    build = ok ? 'Preview rebuilt.' : 'Build failed. See runtime logs.';
+  } catch {
+    build = 'Preview refresh failed. The last successful build is still being served.';
+  } finally {
+    building = false;
+  }
+}
+
+if (stagingFeeds) {
+  const refresh = () => void rebuildPreview({ refreshFeeds: true });
+  setTimeout(refresh, 3000).unref();
+  setInterval(refresh, 60 * 60 * 1000).unref();
+}
 function page(res, status, title, body, user, session) {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
   const document = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${e(title)} | Sports Keeda CMS</title><link rel="stylesheet" href="/cms.css"><script src="/password.js" defer></script><body${user ? '' : ' class="cms-auth"'}><header><a href="/">Sports Keeda <b>CMS</b></a>${user ? form('/logout', button('Sign out'), session) : ''}</header><main><h1>${e(title)}</h1>${body}</main></body></html>`;
@@ -343,16 +395,7 @@ createServer(async (req, res) => {
       }
       if (url.pathname === '/build') {
         if (!check(user, 'build')) return page(res, 403, 'Access denied', missing, user, session);
-        if (!building) {
-          building = true;
-          build = 'Building…';
-          const target = hosted ? resolve('data', `staging-build-${buildSlot}`) : resolve('dist');
-          const child = spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build', '--outDir', target], {
-            cwd: fileURLToPath(root), env: { ...process.env, SK_INDEXABLE: indexableSite ? '1' : '0' }, stdio: 'ignore', windowsHide: true,
-          });
-          child.once('error', () => { building = false; build = 'Build could not start.'; });
-          child.once('exit', code => { if (hosted && code === 0) { previewDirectory = target; buildSlot = 1 - buildSlot; } building = false; build = code === 0 ? 'Preview rebuilt.' : 'Build failed. Run npm run build to see diagnostics.'; });
-        }
+        void rebuildPreview();
         return redirect(res, '/');
       }
       return page(res, 404, 'Page unavailable', '', user, session);
