@@ -31,3 +31,5 @@ Staging ad placements render mock units. Live tags require the authorized hostna
 ### WordPress migration coverage
 
 The importer refreshes public posts and pages, preserves their paths, attaches public comments and tags, and records media and taxonomy inventories in the ignored `data/wordpress-inventory.json` file. A public URL inventory does not include private content, server configuration, or plugin data. Media records reference original asset URLs. A complete independent migration requires the WordPress database and uploads export, followed by a route, media, and feature parity check.
+
+To load the production publisher tags on an authorized hostname, set `SK_LIVE_AD_HOST` to that exact hostname and rebuild. Unconfigured builds show layout previews. Review provider approval and consent settings before using paid inventory on staging. The implementation includes Taboola publisher placements and the AdSense loader. Advertiser campaign pixels are separate.

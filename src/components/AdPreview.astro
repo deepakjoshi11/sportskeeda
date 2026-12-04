@@ -1,8 +1,13 @@
 ---
 const { placement, variant = 'single' } = Astro.props;
+const below = placement === 'taboola-below-article-thumbnails';
+const mid = /^taboola-mid-article-thumbnails_(\d+)$/.exec(placement);
+const providerPlacement = below ? 'Below Article Thumbnails' : mid ? `Mid Article_${mid[1]}`
+  : placement === 'taboola-below-article' ? 'Below Article' : null;
 ---
 <aside class:list={['sk-ad-preview', `sk-ad-${variant}`]} data-ad-placement={placement} aria-label="Advertisement preview">
   <span class="sk-ad-label">Advertisement · Preview</span>
+  {providerPlacement && <div id={placement} data-taboola-placement={providerPlacement} data-taboola-mode={below ? "alternating-thumbnails-a" : "thumbnails-a-1x1"}></div>}
   <div class="sk-ad-creatives" aria-hidden="true">
     {Array.from({ length: variant === 'recommendations' ? 3 : 1 }, () =>
       <div class="sk-ad-creative"><div class="sk-ad-art"></div><span>Sponsored creative</span></div>

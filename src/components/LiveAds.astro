@@ -1,0 +1,42 @@
+---
+const hostname = process.env.SK_LIVE_AD_HOST?.trim().toLowerCase();
+---
+{hostname && <script is:inline define:vars={{ hostname }}>
+  if (location.protocol === 'https:' && location.hostname === hostname && !window.skAdNavigationBound) {
+    window.skAdNavigationBound = true;
+    let previousUrl;
+    function loadScript(id, source, anonymous = false) {
+      if (document.getElementById(id)) return;
+      const script = document.createElement('script');
+      script.id = id;
+      script.src = source;
+      script.async = true;
+      if (anonymous) script.crossOrigin = 'anonymous';
+      document.head.append(script);
+    }
+    document.addEventListener('astro:page-load', () => {
+      const url = location.pathname + location.search;
+      if (previousUrl === url) return;
+      const slots = document.querySelectorAll('[data-taboola-placement]');
+      if (!slots.length) return;
+      window._taboola = window._taboola || [];
+      if (previousUrl) window._taboola.push({ newPage: true });
+      previousUrl = url;
+      window._taboola.push({ article: 'auto' });
+      for (const slot of slots) {
+        const preview = slot.closest('.sk-ad-preview');
+        preview.classList.add('sk-ad-live');
+        preview.querySelector('.sk-ad-label').textContent = 'Advertisement';
+        window._taboola.push({
+          mode: slot.dataset.taboolaMode,
+          container: slot.id,
+          placement: slot.dataset.taboolaPlacement,
+          target_type: 'mix',
+        });
+      }
+      window._taboola.push({ flush: true });
+      loadScript('tb_loader_script', 'https://cdn.taboola.com/libtrc/cloudmedia-network/loader.js');
+      loadScript('sk_adsense', 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6869087048261072', true);
+    });
+  }
+</script>}

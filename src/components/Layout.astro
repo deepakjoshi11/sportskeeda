@@ -1,5 +1,6 @@
 ---
 import '../../style.css';
+import LiveAds from './LiveAds.astro';
 import '../styles/motion.css';
 import { ClientRouter } from 'astro:transitions';
 import { screenTransition } from '../lib/motion';
@@ -32,6 +33,7 @@ const schema = article && !article.sourceUrl && {
   {article?.image && <meta property="og:image" content={article.image} />}
   {schema && <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
   <ClientRouter />
+  <LiveAds />
 </head><body id="top">
   <a class="skip" href="#content">Skip to content</a>
   <header class="masthead" transition:persist="sportskeeda-header"><div class="masthead-top">
