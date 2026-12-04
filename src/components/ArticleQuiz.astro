@@ -1,0 +1,95 @@
+---
+const { quiz } = Astro.props;
+---
+<section class="sk-article-quiz" data-article-quiz data-seconds={quiz.seconds} aria-label="Sports quiz">
+  <p>{quiz.intro}</p>
+  <button type="button" data-quiz-start hidden>Start quiz</button>
+  <p data-quiz-timer hidden></p>
+  <p data-quiz-score role="status"></p>
+  {quiz.items.map(([question, options, hints]) => {
+    const correct = options[0];
+    const offset = question.length % options.length;
+    const choices = [...options.slice(offset), ...options.slice(0, offset)];
+    return <fieldset data-quiz-question>
+      <legend>{question}</legend>
+      {hints?.map((hint, index) => <details><summary>Hint {index + 1}</summary><p>{hint}</p></details>)}
+      <div class="sk-quiz-choices">{choices.map(choice => <button type="button" data-quiz-option data-correct={choice === correct} disabled>{choice}</button>)}</div>
+      <p data-quiz-feedback role="status"></p>
+      <noscript><details><summary>Reveal answer</summary>{correct}</details></noscript>
+    </fieldset>;
+  })}
+</section>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const quiz = document.querySelector<HTMLElement>('[data-article-quiz]');
+    if (!quiz || quiz.dataset.ready) return;
+    quiz.dataset.ready = 'true';
+    const questions = [...quiz.querySelectorAll<HTMLFieldSetElement>('[data-quiz-question]')];
+    const start = quiz.querySelector<HTMLButtonElement>('[data-quiz-start]')!;
+    const scoreLine = quiz.querySelector<HTMLElement>('[data-quiz-score]')!;
+    const clock = quiz.querySelector<HTMLElement>('[data-quiz-timer]')!;
+    const seconds = Number(quiz.dataset.seconds ?? 0);
+    let timer: number | undefined;
+    let deadline = 0;
+    let score = 0;
+    let answered = 0;
+    function stop() { window.clearInterval(timer); }
+    function updateClock() {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      clock.textContent = left ? `${left} seconds left` : 'Time’s up';
+      if (left) return;
+      stop();
+      questions.forEach(question => { question.disabled = true; });
+      scoreLine.textContent = `Final score: ${score} / ${questions.length}`;
+    }
+    function begin() {
+      start.hidden = true;
+      questions.forEach(question => {
+        question.hidden = false;
+        question.querySelectorAll('button').forEach(button => { button.disabled = false; });
+      });
+      scoreLine.textContent = `Score: 0 / ${questions.length}`;
+      if (seconds) {
+        deadline = Date.now() + seconds * 1000;
+        clock.hidden = false;
+        updateClock();
+        timer = window.setInterval(updateClock, 250);
+      }
+    }
+    if (seconds) {
+      questions.forEach(question => { question.hidden = true; });
+      start.hidden = false;
+      start.addEventListener('click', begin, { once: true });
+    } else begin();
+    quiz.addEventListener('click', event => {
+      const choice = event.target;
+      if (!(choice instanceof HTMLButtonElement) || !choice.hasAttribute('data-quiz-option')) return;
+      if (seconds && Date.now() >= deadline) { updateClock(); return; }
+      const question = choice.closest<HTMLFieldSetElement>('fieldset');
+      if (!question || question.disabled) return;
+      question.disabled = true;
+      const correct = choice.dataset.correct === 'true';
+      const answer = question.querySelector('[data-correct="true"]')?.textContent;
+      question.querySelector('[data-quiz-feedback]')!.textContent = correct ? 'Correct!' : `Answer: ${answer}`;
+      score += Number(correct);
+      answered++;
+      scoreLine.textContent = `${answered === questions.length ? 'Final score' : 'Score'}: ${score} / ${questions.length}`;
+      if (answered === questions.length) {
+        stop();
+        clock.hidden = true;
+      }
+    });
+    document.addEventListener('astro:before-swap', stop, { once: true });
+  });
+</script>
+
+<style>
+  .sk-article-quiz{margin:1.5rem 0;padding:clamp(1rem,3vw,1.75rem);border-radius:1.15rem;background:#e7f2e9;color:#173a31}
+  fieldset{margin:.85rem 0;padding:.9rem;border:1px solid #8caaa0;border-radius:.75rem;min-inline-size:0}
+  legend{padding:0 .35rem;font-weight:800}
+  .sk-quiz-choices{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.65rem}
+  button{font:inherit;padding:.55rem .8rem;border:1px solid #286859;border-radius:.65rem;background:#fff;color:#173a31;cursor:pointer}
+  button:focus-visible{outline:2px solid #286859;outline-offset:3px}
+  [role="status"]:empty{display:none}
+</style>

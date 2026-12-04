@@ -2,6 +2,8 @@
 import AdPreview from '../components/AdPreview.astro';
 import { homepagePlacement, articlePlacements } from '../ad-preview.mjs';
 import Layout from '../components/Layout.astro';
+import ArticleQuiz from '../components/ArticleQuiz.astro';
+import { campaignQuizzes } from '../campaign-quizzes.mjs';
 import { desks, entries, plain } from '../editorial.mjs';
 import { html } from '../../content.mjs';
 export async function getStaticPaths() {
@@ -21,16 +23,10 @@ const importedBody = html(post.body);
 const articleBody = footballDynasties
   ? importedBody.replace(/<h3>Content<\/h3>\s*<figure><img src="\/api\/[^"]+\/preview"[\s\S]*$/i, '').trim()
   : importedBody;
-const quizPaths = new Set([
-  '/the-legacy-of-european-football-dynasties/',
-  '/sports-odd-one-out-challenge-test-your-knowledge/',
-  '/decoding-sports-stars-through-emojis-a-fun-challenge/',
-  '/football-and-ipl-player-journey-quiz/',
-]);
-const body = quizPaths.has(post.path)
-  ? articleBody.replace(/<blockquote>\s*<p>\s*<strong>(Reveal answer:|Answer:[^<]*)<\/strong>([\s\S]*?)<\/blockquote>/gi,
+const campaignQuiz = campaignQuizzes[post.path];
+const body = campaignQuiz ? '' : articleBody.replace(/<blockquote>\s*<p>\s*<strong>(Reveal answer:|Answer:[^<]*)<\/strong>([\s\S]*?)<\/blockquote>/gi,
       (_, label, explanation) => `<details class="sk-article-answer"><summary>Reveal answer</summary><p>${label.toLowerCase() === 'reveal answer:' ? '' : '<strong>' + label + '</strong>'}${explanation}</details>`)
-  : articleBody;
+;
 const chapterBreaks = [...body.matchAll(/<details\b[^>]*>[\s\S]*?<\/details>|<\/(?:p|h2|ul|ol)>/gi)]
   .map(match => match.index + match[0].length).filter(offset => offset < body.length);
 const breaks = (placements?.mid ?? []).map(slot => ({
@@ -46,7 +42,7 @@ const desk = Object.entries(desks).reverse().find(([, value]) =>
 const date = post.date && Number.isFinite(Date.parse(post.date)) ?
   new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'Asia/Kolkata' }).format(new Date(post.date)) : '';
 ---
-<Layout title={title} description={plain(post.seoDescription || post.excerpt || post.body).slice(0, 160)} noindex={Boolean(post.sourceUrl)} path={post.path} article={post.type === 'post' ? post : undefined}>
+<Layout title={title} description={campaignQuiz?.intro || plain(post.seoDescription || post.excerpt || post.body).slice(0, 160)} noindex={Boolean(post.sourceUrl)} path={post.path} article={post.type === 'post' ? post : undefined}>
   {isArticle && <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Latest</a>
     {desk && <a href={`/desk/${desk[0]}/`}>{desk[1].title}</a>}
   </nav>}
@@ -55,6 +51,7 @@ const date = post.date && Number.isFinite(Date.parse(post.date)) ?
     {isArticle && (post.author || date) && <p class="byline">{post.author}{post.author && date && ' · '}{date && <time datetime={post.date}>{date}</time>}</p>}
     {post.image && <img src={post.image} alt="" fetchpriority="high" />}
     {post.directAnswer && <aside class="sk-direct-answer"><h2>At a glance</h2><p>{post.directAnswer}</p></aside>}
+    {campaignQuiz && <ArticleQuiz quiz={campaignQuiz} />}
     <div class="body">
       {chapters.map(chapter => <><Fragment set:html={chapter.content} />
         {chapter.slot && <AdPreview placement={`taboola-mid-article-thumbnails_${chapter.slot}`} />}
