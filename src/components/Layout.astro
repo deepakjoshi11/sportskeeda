@@ -10,14 +10,23 @@ const navigation = [['/', 'Home'], ['/#stories-all', 'Sports'], ['/#stories-foot
   ['/#stories-cricket', 'Cricket'], ['/#stories-culture', 'Off the field'], ['/#play', 'Play']];
 const indexable = process.env.SK_INDEXABLE === '1' && !noindex && !article?.sourceUrl;
 const summary = description || 'Independent coverage of sports, entertainment and celebrity news.';
-const schema = article && !article.sourceUrl && {
+const publisher = {
+  '@type': 'Organization', '@id': 'https://sportskeeda.co.in/#publisher',
+  name: 'Sports Keeda', url: 'https://sportskeeda.co.in/',
+  logo: { '@type': 'ImageObject', url: 'https://sportskeeda.co.in/brand/keeda.svg' },
+};
+const schema = path === '/' ? {
+  '@context': 'https://schema.org', '@type': 'WebSite',
+  name: 'Sports Keeda', url: canonical, inLanguage: 'en', publisher,
+} : article && !article.sourceUrl && {
   '@context': 'https://schema.org', '@type': 'NewsArticle', headline: title,
-  mainEntityOfPage: canonical, datePublished: article.date,
-  ...(article.modified ? { dateModified: article.modified } : {}),
+  mainEntityOfPage: { '@type': 'WebPage', '@id': canonical }, url: canonical,
+  ...(Number.isFinite(Date.parse(article.date)) ? { datePublished: article.date } : {}),
+  ...(Number.isFinite(Date.parse(article.modified)) ? { dateModified: article.modified } : {}),
   description: summary, inLanguage: 'en',
-  ...(article.image ? { image: [article.image] } : {}),
+  ...(article.image ? { image: [new URL(article.image, canonical).href] } : {}),
   ...(article.author ? { author: { '@type': 'Person', name: article.author } } : {}),
-  publisher: { '@type': 'Organization', name: 'Sports Keeda' }
+  publisher
 };
 ---
 <!doctype html>

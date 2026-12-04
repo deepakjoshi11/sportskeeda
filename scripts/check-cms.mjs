@@ -58,7 +58,14 @@ try {
       await new Promise(resolve => setTimeout(resolve, 250));
     }
     assert.equal(page.status, 200);
-    assert.match(await page.text(), /A direct answer/);
+    const rendered = await page.text();
+    assert.match(rendered, /A direct answer/);
+    assert.match(rendered, /rel="canonical" href="https:\/\/sportskeeda\.co\.in\/cms-smoke-story\/"/);
+    assert.match(rendered, /name="robots" content="noindex,nofollow"/);
+    assert.match(rendered, /"@type":"NewsArticle"/);
+    const sitemap = await fetch(local + '/sitemap.xml', { headers: { host: new URL(origin).host } });
+    assert.equal(sitemap.status, 200);
+    assert.match(await sitemap.text(), /https:\/\/sportskeeda\.co\.in\/cms-smoke-story\//);
     const privateStore = await fetch(local + '/data/cms.json', { headers: { host: new URL(origin).host } });
     assert.equal(privateStore.status, 404);
   }
