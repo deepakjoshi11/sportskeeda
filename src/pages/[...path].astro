@@ -69,11 +69,23 @@ const date = post.date && Number.isFinite(Date.parse(post.date)) ?
     </section>}
   </article>
   {post.type === 'post' && <aside class="sk-reading-rail" aria-label="Explore Sports Keeda">
-    {related.length > 0 && <section><h2>Keep reading</h2>
-      {related.map(item => <a href={item.path}>{plain(item.title)} <span aria-hidden="true">↗</span></a>)}
+    {related.length > 0 && <section class="sk-rail-related">
+      <h2>Keep reading</h2>
+      {related.map(item => <a href={item.path} class="sk-rail-story">
+        {item.image && <img src={item.image} alt="" loading="lazy" decoding="async" width="64" height="64" />}
+        <span class="sk-rail-story-title">{plain(item.title)}</span>
+        <span class="sk-rail-arrow" aria-hidden="true">↗</span>
+      </a>)}
     </section>}
-    <section class="sk-reading-play"><h2>Take a trivia break</h2><a href="/#play">Play three quick rounds →</a></section>
-    <nav aria-label="Explore by sport"><a href="/desk/football/">Football ↗</a><a href="/desk/cricket/">Cricket ↗</a></nav>
+    <section class="sk-reading-play">
+      <span class="sk-rail-bolt" aria-hidden="true">⚡</span>
+      <h2>Take a trivia break</h2>
+      <a href="/#play"><span>Play three quick rounds</span><span class="sk-rail-arrow" aria-hidden="true">→</span></a>
+    </section>
+    <nav class="sk-rail-sports" aria-label="Explore by sport">
+      <a href="/desk/football/"><span aria-hidden="true">⚽</span> Football <span class="sk-rail-arrow" aria-hidden="true">↗</span></a>
+      <a href="/desk/cricket/"><span aria-hidden="true">🏏</span> Cricket <span class="sk-rail-arrow" aria-hidden="true">↗</span></a>
+    </nav>
   </aside>}
   </div>
   {placements && <div class="sk-after-article">
