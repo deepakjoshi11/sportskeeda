@@ -90,6 +90,19 @@ if (process.argv.includes('--bootstrap-owner')) {
   console.log('One-time owner login saved to data/cms-owner-once.txt.');
   process.exit(0);
 }
+const initialPassword = process.env.SK_CMS_SETUP_PASSWORD;
+const initialDeadline = Date.parse(process.env.SK_CMS_SETUP_EXPIRES ?? '');
+delete process.env.SK_CMS_SETUP_PASSWORD;
+delete process.env.SK_CMS_SETUP_EXPIRES;
+if (hosted && origin.endsWith('.hostingersite.com') && !db.users.length &&
+    typeof initialPassword === 'string' && passwordValid(initialPassword) &&
+    initialDeadline > Date.now() && initialDeadline <= Date.now() + 60 * 60000) {
+  const username = 'admin@sportskeeda';
+  save(username, 'temporary-owner-issued', username, updated => {
+    updated.users.push({ username, ...passwordRecord(initialPassword), active: true, owner: true,
+      permissions: [], mustChange: true, availableUntil: initialDeadline, used: false });
+  });
+}
 const missing = 'This account does not have permission for that action.';
 let build = 'No preview build run from the CMS yet.';
 let building = false;
