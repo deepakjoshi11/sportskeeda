@@ -262,13 +262,15 @@ main{max-width:calc(var(--width) + 2rem);padding:clamp(1rem,3vw,2rem) 1rem 3rem}
 .sk-stats button{background:#d6fb67;color:#15271f}
 .sk-stats output{grid-column:1/-1;color:#d6fb67}
 @media(max-width:300px){.sk-stats-toggle{justify-self:start}.sk-stats form{grid-template-columns:minmax(0,1fr)}}
-.sk-library-head{display:flex;justify-content:space-between;align-items:end;gap:1rem;flex-wrap:wrap}
-.sk-library-head h2{margin:0}.sk-library-head label{display:grid;gap:.2rem}
-.sk-library-head input{font:inherit;padding:.55rem;border:1px solid #718477;border-radius:.45rem;max-width:100%}
+.sk-library-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(1rem,4vw,3rem)}
+.sk-library-head h2{margin:0}.sk-library-search{display:grid;gap:.35rem;justify-self:end;width:min(100%,36rem);min-width:0;font-size:.8rem;font-weight:750;color:#334c43}
+.sk-library-search input{box-sizing:border-box;width:100%;min-width:0;min-height:2.85rem;font:inherit;font-size:1rem;font-weight:500;padding:.65rem .95rem;border:1px solid #aabcb1;border-radius:.75rem;background:#fff;color:#172e27}
+.sk-library-search input:focus-visible{outline:2px solid #286859;outline-offset:2px}
+@media(max-width:620px){.sk-library-head{grid-template-columns:minmax(0,1fr);gap:.75rem}.sk-library-search{justify-self:stretch;width:100%}}
 .sk-library-filters{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem}
 .sk-library-filters a{padding:.45rem .7rem;border-radius:1.5rem;background:#e0e9e0;text-decoration:none;font-weight:700}
 .sk-library-filters a[aria-pressed=true]{background:#172e27;color:#fff}
-.sk-library-count{min-height:1.5em;color:#425248}
+.sk-library-empty{color:#425248}.sk-library-empty:empty{margin:0}.sk-library-filters{margin-bottom:.8rem}
 .sk-library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.6rem}
 .sk-library-grid a{display:grid;grid-template-columns:4.6rem minmax(0,1fr);align-items:center;gap:.65rem;padding:.65rem;background:#fff;border-radius:.65rem;text-decoration:none;content-visibility:auto;contain-intrinsic-block-size:auto 6rem;overflow-wrap:anywhere}
 .sk-library-grid a[hidden]{display:none}

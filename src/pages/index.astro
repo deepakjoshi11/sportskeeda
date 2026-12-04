@@ -118,13 +118,16 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
   <section id="discover" class="sk-band sk-library" aria-labelledby="sk-library-title">
     <div class="sk-library-head">
       <AnimatedHeading id="sk-library-title" text="Find a story" />
-      <label>Search headlines<input id="sk-story-search" type="search" placeholder="Try Messi or the World Cup" /></label>
+      <label class="sk-library-search">
+        <span>Search headlines</span>
+        <input id="sk-story-search" type="search" placeholder="Try Messi or the World Cup" />
+      </label>
     </div>
     <div class="sk-library-filters" aria-label="Filter stories">
       {[['all', 'All stories'], ...topics.map(([key,label]) => [key,label]), ['challenges','Challenges']].map(([key,label]) =>
         <a href={`#stories-${key}`} data-story-filter={key} aria-pressed={key === 'all'}>{label}</a>)}
     </div>
-    <p class="sk-library-count" role="status"></p>
+    <p class="sk-library-empty" role="status"></p>
     <div class="sk-library-grid" id="sk-story-results" data-ad-host={process.env.SK_LIVE_AD_HOST} data-ad-unit={process.env.SK_FEED_ADSENSE_SLOT}>
       {posts.map((post, index) => <a href={post.path} hidden={index >= 5} data-story-topics={[...storyTopics(post), ...(games.includes(post) ? ['challenges'] : [])].join(' ')}>
         {post.image && <img src={post.image} alt="" loading="lazy" decoding="async" />}
@@ -206,13 +209,14 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
   document.addEventListener('astro:page-load', () => {
   const library = document.querySelector('#discover');
   const search = document.querySelector<HTMLInputElement>('#sk-story-search');
-  const status = library?.querySelector('.sk-library-count');
+  const status = library?.querySelector('.sk-library-empty');
   const filters = [...document.querySelectorAll<HTMLAnchorElement>('[data-story-filter]')];
   const cards = [...document.querySelectorAll<HTMLAnchorElement>('[data-story-topics]')];
   if (!library) return;
   const grid = library.querySelector<HTMLElement>('#sk-story-results')!;
   const sentinel = library.querySelector('[data-story-sentinel]')!;
   const width = matchMedia('(max-width: 620px)');
+  const rowsPerBatch = 3;
   let columns = width.matches ? 1 : 2;
   let shown = 0;
   let matching: HTMLAnchorElement[] = [];
@@ -223,8 +227,8 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
 
   function appendStories() {
     if (shown >= matching.length) return;
-    const batch = matching.slice(shown, shown + columns * 2);
-    if (shown && batch.length >= columns && grid.dataset.adHost === location.hostname &&
+    const batch = matching.slice(shown, shown + columns * rowsPerBatch);
+    if (shown && grid.dataset.adHost === location.hostname &&
         /^\d+$/.test(grid.dataset.adUnit ?? '')) {
       const wrapper = document.createElement('aside');
       wrapper.className = 'sk-feed-break';
@@ -247,7 +251,6 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
       grid.append(card);
     });
     shown += batch.length;
-    if (status) status.textContent = `Showing ${shown} of ${matching.length} stories`;
     observer.unobserve(sentinel);
     if (shown < matching.length) observer.observe(sentinel);
   }
@@ -263,7 +266,7 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
     grid.replaceChildren();
     shown = 0;
     for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.storyFilter === active));
-    if (status) status.textContent = 'No matching stories.';
+    if (status) status.textContent = matching.length ? '' : 'No matching stories.';
     appendStories();
   }
   function navigateStories() {
