@@ -36,7 +36,9 @@ try {
   }
   assert.equal((await request('/setup',{username:'owner',password})).status,303);
   const owner=await login('owner');
-  await action(owner,'/accounts',{username:'writer',password,active:'on',permissions:'create'});
+  await action(owner,'/accounts',{username:'writer',password,active:'on',permissions:'create'},400);
+  await action(owner,'/accounts',{username:'writer',password,active:'on',permissions:'create',recoveryEmail:'writer@example.com'});
+  assert.equal(JSON.parse(await readFile(store,'utf8')).users.find(user => user.username === 'writer').recoveryEmail, 'writer@example.com');
   const temporary=await login('writer');
   assert.equal((await request('/login',{username:'writer', password})).status,401);
   const permanent = randomBytes(20).toString('hex');

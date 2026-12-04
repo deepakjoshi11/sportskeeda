@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { randomBytes, randomInt, createHmac, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
-import { recoveryAvailable, sendRecoveryCode } from './recovery.mjs';
+import { ownerRecoveryEmail, recoveryAvailable, sendRecoveryCode } from './recovery.mjs';
 import { resolve } from 'node:path';
 import { servePreview } from './static-preview.mjs';
 import { spawn } from 'node:child_process';
@@ -65,6 +65,8 @@ const csrf = session => `<input type="hidden" name="csrf" value="${session.csrf}
 const form = (action, body, session) => `<form method="post" action="${action}">${session ? csrf(session) : ''}${body}</form>`;
 const button = (text, action = '') => `<button${action ? ` name="action" value="${action}"` : ''}>${text}</button>`;
 const accountFields = user => field('username', 'Username', user?.username) + field('password', user ? 'New password (optional, at least 12 characters)' : 'Password (at least 12 characters)', '', 'password');
+const validRecoveryEmail = value => typeof value === 'string' && value.length <= 254 &&
+  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value);
 function passwordValid(value) { return value.length >= 12 && value.length <= 200; }
 if (process.argv.includes('--bootstrap-owner')) {
   if (process.env.SK_CMS_TEST_SETUP) throw Error('Bootstrap is unavailable in test setup.');
@@ -187,12 +189,13 @@ createServer(async (req, res) => {
         const now = Date.now();
         recoveryRequests = recoveryRequests.filter(at => now - at < 3600000);
         const account = db.users.find(item => item.username === username && item.active);
-        if (recoveryAvailable && recoveryRequests.length < 5 && account && now - (resets.get(username)?.issued ?? 0) > 60000) {
+        const recipient = account?.recoveryEmail || (account?.owner ? ownerRecoveryEmail : undefined);
+        if (recoveryAvailable && recoveryRequests.length < 5 && validRecoveryEmail(recipient) && now - (resets.get(username)?.issued ?? 0) > 60000) {
           recoveryRequests.push(now);
           const code = String(randomInt(0, 1000000)).padStart(6, '0');
           const pending = { hash: codeHash(username, code), issued: now, expires: now + 600000, tries: 0 };
           resets.set(username, pending);
-          try { await sendRecoveryCode(username, code); }
+          try { await sendRecoveryCode(recipient, username, code); }
           catch { if (resets.get(username) === pending) resets.delete(username); console.error('CMS recovery email delivery failed.'); }
         }
         return redirect(res, '/?reset');
@@ -306,6 +309,8 @@ createServer(async (req, res) => {
         const account = db.users.find(item => item.username === username);
         if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username) || account?.owner || username === user.username ||
             Boolean(account) !== (get('mode') === 'edit') || ((!account || password) && !passwordValid(password))) throw Error('Check the username and password. The owner and your own permissions cannot be changed here.');
+        const recoveryEmail = values.has('recoveryEmail') ? get('recoveryEmail') : account?.recoveryEmail;
+        if ((!account || values.has('recoveryEmail')) && !validRecoveryEmail(recoveryEmail)) throw Error('Enter a valid recovery email address.');
         const selected = values.getAll('permissions').filter(permission => Object.hasOwn(permissions, permission) && check(user, permission));
         if (account && !user.owner && account.permissions.some(permission => !check(user, permission))) {
           return page(res, 403, 'Access denied', missing, user, session);
@@ -313,7 +318,7 @@ createServer(async (req, res) => {
         save(user.username, 'account', username, updated => {
           const record = updated.users.find(item => item.username === username) ?? { username, owner: false };
           if (!account) updated.users.push(record);
-          Object.assign(record, { active: values.has('active'), permissions: selected }, password ? { ...passwordRecord(password), mustChange: true, used: false, availableUntil: Date.now() + 86400000 } : {});
+          Object.assign(record, { active: values.has('active'), permissions: selected, recoveryEmail: recoveryEmail || undefined }, password ? { ...passwordRecord(password), mustChange: true, used: false, availableUntil: Date.now() + 86400000 } : {});
         });
         revoke(username);
         resets.delete(username);
@@ -357,7 +362,7 @@ createServer(async (req, res) => {
         `<ul>${accounts.map(item => `<li><a href="/?accounts&user=${encodeURIComponent(item.username)}">${e(item.username)}</a> · ${item.active ? 'Active' : 'Disabled'}</li>`).join('')}</ul><a href="/?accounts">New login</a>` +
         form('/accounts', `<input type="hidden" name="mode" value="${editing ? 'edit' : 'new'}">` +
           (editing ? `<input type="hidden" name="username" value="${e(editing.username)}"><h2>${e(editing.username)}</h2>` + field('password','New password (optional)', '', 'password') : accountFields()) +
-          `<fieldset><legend>Permissions</legend>${boxes}<label class="check"><input type="checkbox" name="active"${!editing || editing.active ? ' checked' : ''}>Login enabled</label></fieldset>` + button('Save login'), session), user, session);
+          `<label>Recovery email <input name="recoveryEmail" type="email" maxlength="254" required value="${e(editing?.recoveryEmail ?? '')}"></label><fieldset><legend>Permissions</legend>${boxes}${boxes}<label class="check"><input type="checkbox" name="active"${!editing || editing.active ? ' checked' : ''}>Login enabled</label></fieldset>` + button('Save login'), session), user, session);
     }
     if (url.searchParams.has('edit') || url.searchParams.has('new')) {
       if (url.searchParams.has('new') && !check(user, 'create')) return page(res, 403, 'Access denied', missing, user, session);
