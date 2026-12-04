@@ -27,3 +27,7 @@ From the server shell, in the app directory and with the same `SK_CMS_STORE`, ru
 After publishing, use **Rebuild local preview** in the CMS to make the updated static pages visible. A failed build leaves the previously served version in place. `npm start` builds from the persistent store on restart. Run `node scripts/check-cms.mjs --staging` after building to smoke-test the CMS and served pages locally.
 
 Staging ad placements render mock units. Live tags require the authorized hostname and verified publisher and consent configuration.
+
+### WordPress migration coverage
+
+The importer refreshes public posts and pages, preserves their paths, attaches public comments and tags, and records media and taxonomy inventories in the ignored `data/wordpress-inventory.json` file. A public URL inventory does not include private content, server configuration, or plugin data. Media records reference original asset URLs. A complete independent migration requires the WordPress database and uploads export, followed by a route, media, and feature parity check.

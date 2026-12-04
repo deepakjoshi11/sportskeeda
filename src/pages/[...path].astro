@@ -48,6 +48,15 @@ const date = post.date && Number.isFinite(Date.parse(post.date)) ?
       </>)}
     </div>
 
+    {post.tags?.length > 0 && <p><strong>Topics</strong> · {post.tags.map(plain).join(' · ')}</p>}
+    {post.comments?.length > 0 && <section aria-label="Reader comments">
+      <h2>Reader comments</h2>
+      {post.comments.map(comment => <article id={`comment-${comment.id}`}>
+        <strong>{comment.author}</strong>
+        {comment.parent > 0 && <span> · Reply to <a href={`#comment-${comment.parent}`}>comment {comment.parent}</a></span>}
+        <div set:html={html(comment.body)} />
+      </article>)}
+    </section>}
   </article>
   {post.type === 'post' && <aside class="sk-reading-rail" aria-label="Explore Sports Keeda">
     {related.length > 0 && <section><h2>Keep reading</h2>
