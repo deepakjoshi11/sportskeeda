@@ -58,8 +58,11 @@ function save(actor, action, target, change) {
   Object.assign(db, updated);
 }
 const check = (user, action) => Boolean(user?.active && (user.owner || user.permissions.includes(action)));
-const field = (name, label, value = '', type = 'text') =>
-  `<label>${label}<input name="${name}" type="${type}" value="${e(value)}">${type === "password" ? '<button type="button" data-password-toggle aria-pressed="false" hidden>Show password</button>' : ""}</label>`;
+const field = (name, label, value = '', type = 'text') => {
+  const input = `<input name="${name}" type="${type}" value="${e(value)}">`;
+  if (type !== 'password') return `<label>${label}${input}</label>`;
+  return `<label for="cms-password-${name}">${label}</label><span class="cms-password">${input.replace('<input ', `<input id="cms-password-${name}" `)}<button type="button" data-password-toggle aria-label="Show password" aria-controls="cms-password-${name}" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="cms-eye-slash" d="m4 4 16 16"/></svg></button></span>`;
+};
 const area = (name, label, value = '') => `<label>${label}<textarea name="${name}">${e(value)}</textarea></label>`;
 const csrf = session => `<input type="hidden" name="csrf" value="${session.csrf}">`;
 const form = (action, body, session) => `<form method="post" action="${action}">${session ? csrf(session) : ''}${body}</form>`;
@@ -93,7 +96,7 @@ let building = false;
 let attempts = [];
 function page(res, status, title, body, user, session) {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
-  const document = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${e(title)} | Sports Keeda CMS</title><link rel="stylesheet" href="/cms.css"><script src="/password.js" defer></script><header><a href="/">Sports Keeda <b>CMS</b></a>${user ? form('/logout', button('Sign out'), session) : ''}</header><main><h1>${e(title)}</h1>${body}</main></html>`;
+  const document = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${e(title)} | Sports Keeda CMS</title><link rel="stylesheet" href="/cms.css"><script src="/password.js" defer></script><body${user ? '' : ' class="cms-auth"'}><header><a href="/">Sports Keeda <b>CMS</b></a>${user ? form('/logout', button('Sign out'), session) : ''}</header><main><h1>${e(title)}</h1>${body}</main></body></html>`;
   res.end(prefix ? document.replace(/\b(href|action|src)="\/(?!\/)/g, '$1="' + prefix + '/') : document);
 }
 function redirect(res, path) { res.writeHead(303, { Location: prefix + path }); res.end(); }
@@ -149,7 +152,7 @@ createServer(async (req, res) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'self'; script-src 'self'; img-src https://sportskeeda.co.in; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
   if (configuredOrigin) res.setHeader('Strict-Transport-Security', 'max-age=86400');
   if (req.headers.host !== new URL(origin).host) return page(res, 400, 'Invalid host', '');
   const url = new URL(req.url, origin);

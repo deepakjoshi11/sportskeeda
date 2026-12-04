@@ -17,3 +17,20 @@ fieldset{border:1px solid #829c96;border-radius:.5rem;margin-block:.6rem}
 .entries li{display:flex;justify-content:space-between;align-items:baseline;gap:.8rem;background:#fff;border-radius:.55rem;padding:.65rem .85rem}
 .entries small{white-space:nowrap;color:#395650}
 @media(max-width:420px){.entries li{align-items:start;flex-direction:column;gap:.15rem}}
+
+.cms-password{position:relative;display:block}
+.cms-password input{padding-inline-end:3.25rem}
+.cms-password [data-password-toggle]{position:absolute;inset-inline-end:.2rem;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:2.65rem;height:2.4rem;padding:0;border:0;background:transparent;color:#31534c}
+.cms-password [data-password-toggle][hidden]{display:none}
+.cms-password [data-password-toggle]:hover{background:#e5f1eb}
+.cms-password svg{width:1.25rem;height:1.25rem}
+.cms-eye-slash{display:none}
+[data-password-toggle][aria-pressed=true] .cms-eye-slash{display:block}
+.cms-auth{min-height:100vh;display:grid;grid-template-rows:auto 1fr;background:#102b28}
+.cms-auth header{background:#0b201e;padding-inline:clamp(1.2rem,5vw,4rem);border-bottom:1px solid #ffffff24}
+.cms-auth main{width:min(calc(100% - 2rem),25rem);margin:auto clamp(1rem,8vw,8rem) auto auto;padding:clamp(1.4rem,4vw,2.8rem);border:1px solid #cddbd3;border-radius:1.35rem;background:#f8fcf8;box-shadow:0 1.15rem 3rem #071e24aa}
+.cms-auth{background-image:linear-gradient(90deg,#09231f44,#09231fbf 65%,#09231fee),url('https://sportskeeda.co.in/wp-content/uploads/2026/07/hj7sud5o_metlife-stadium-getty_625x300_17_July_26.webp');background-size:cover;background-position:center}
+.cms-auth h1{font-size:clamp(2rem,5vw,2.7rem);line-height:1.12;color:#102b28}
+.cms-auth input{min-height:2.85rem;border-color:#a2b9ae;border-radius:.7rem;padding-inline-start:.85rem}
+.cms-auth form button[type=submit],.cms-auth form button:not([type]){width:100%;min-height:2.8rem;margin-top:1rem;border:0;border-radius:.7rem;background:#15564b}
+@media(max-width:650px){.cms-auth main{margin:clamp(2rem,12vh,7rem) auto auto}.cms-auth{background-position:40% center}}
