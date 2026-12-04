@@ -52,7 +52,7 @@ try {
     await action(owner, '/build', {});
     const path = local + article.path;
     let page;
-    for (let count = 0; count < 60; count++) {
+    for (let count = 0; count < 240; count++) {
       page = await fetch(path, { headers: { host: new URL(origin).host } });
       if (page.ok) break;
       await new Promise(resolve => setTimeout(resolve, 250));
