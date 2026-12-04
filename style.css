@@ -420,3 +420,6 @@ main{max-width:calc(var(--width) + 2rem);padding:clamp(1rem,3vw,2rem) 1rem 3rem}
 .sk-feed-break{min-height:100px;min-width:0;margin-block:.35rem;background:#edf0eb;border-radius:.6rem}
 @media(max-width:620px){.sk-library-grid{grid-template-columns:minmax(0,1fr)}}
 .sk-partner-stories img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.4rem}
+.sk-article-answer{margin:0 0 1.25rem;border:1px solid #b9d3ca;border-radius:.65rem;background:#edf6f2}
+.sk-article-answer summary{padding:.7rem .9rem;cursor:pointer;font:750 .93rem system-ui,sans-serif;color:#135a51}
+.sk-article-answer>p{margin:0;padding:0 .9rem .7rem}

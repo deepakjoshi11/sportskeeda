@@ -17,10 +17,21 @@ const placements = sampledArticlePlacements[post.path];
 const footballDynasties = post.path === '/the-legacy-of-european-football-dynasties/';
 const importedBody = html(post.body);
 // The source quiz ends at Final whistle. The export app appended internal attachments afterward.
-const body = footballDynasties
+const articleBody = footballDynasties
   ? importedBody.replace(/<h3>Content<\/h3>\s*<figure><img src="\/api\/[^"]+\/preview"[\s\S]*$/i, '').trim()
   : importedBody;
-const chapterBreaks = [...body.matchAll(/<\/(?:p|h2|ul|ol)>/gi)].map(match => match.index + match[0].length).filter(offset => offset < body.length);
+const quizPaths = new Set([
+  '/the-legacy-of-european-football-dynasties/',
+  '/sports-odd-one-out-challenge-test-your-knowledge/',
+  '/decoding-sports-stars-through-emojis-a-fun-challenge/',
+  '/football-and-ipl-player-journey-quiz/',
+]);
+const body = quizPaths.has(post.path)
+  ? articleBody.replace(/<blockquote>\s*<p>\s*<strong>(Reveal answer:|Answer:[^<]*)<\/strong>([\s\S]*?)<\/blockquote>/gi,
+      (_, label, explanation) => `<details class="sk-article-answer"><summary>Reveal answer</summary><p>${label.toLowerCase() === 'reveal answer:' ? '' : '<strong>' + label + '</strong>'}${explanation}</details>`)
+  : articleBody;
+const chapterBreaks = [...body.matchAll(/<details\b[^>]*>[\s\S]*?<\/details>|<\/(?:p|h2|ul|ol)>/gi)]
+  .map(match => match.index + match[0].length).filter(offset => offset < body.length);
 const breaks = (placements?.mid ?? []).map(slot => ({
   slot, offset: chapterBreaks[Math.floor(slot * chapterBreaks.length / 5)],
 })).filter((entry, index, all) => entry.offset > 0 && all.findIndex(item => item.offset === entry.offset) === index);
