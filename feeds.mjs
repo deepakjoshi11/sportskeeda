@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 const settings = JSON.parse(await readFile(new URL('./feeds.config.json', import.meta.url)));
 const preview = process.argv.includes('--preview');
 if (!preview && !settings.enabled) { console.log('RSS publishing disabled'); process.exit(0); }
-const parser = new Parser();
+const parser = new Parser({ customFields: { item: ['media:thumbnail', 'media:content'] } });
 await mkdir(data, { recursive: true });
 const output = preview ? 'feeds-preview.json' : 'feeds.json';
 const lock = new URL(output + '.lock', data);
@@ -44,7 +44,15 @@ try {
         }
         const path = '/wire/' + createHash('sha256').update(link.href).digest('hex').slice(0, 24) + '/';
         if (existing.has(path)) continue;
-        existing.set(path, { path, title: html(item.title), date: new Date(date).toISOString(),
+        const candidateImage = item['media:thumbnail']?.$?.url ?? item['media:content']?.$?.url;
+        let image;
+        if (source.imageHost && candidateImage) {
+          try {
+            const media = new URL(candidateImage);
+            if (media.protocol === 'https:' && media.hostname === source.imageHost && !media.username && !media.password) image = media.href;
+          } catch {}
+        }
+        existing.set(path, { image, path, title: html(item.title), date: new Date(date).toISOString(),
           body: '<p>Source: ' + escape(source.name) + '</p><p><a href="' + escape(link.href) + '">Read the original story</a></p>',
           type: 'post', categories: [source.category ?? 'Wire'], sourceName: source.name, sourceUrl: link.href });
         added++;
@@ -58,4 +66,3 @@ try {
   await handle.close();
   await unlink(lock);
 }
-

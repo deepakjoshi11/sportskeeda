@@ -7,9 +7,9 @@ export const entries = async () => {
   const rows = JSON.parse(await readFile(resolve('data/wordpress.json'), 'utf8'));
   if (!rows.length) throw new Error('Import WordPress content before building.');
   let wire = [];
-  if (process.env.SK_FEED_PREVIEW === '1') {
+  {
     try {
-      wire = JSON.parse(await readFile(resolve('data/feeds-preview.json'), 'utf8'));
+      wire = JSON.parse(await readFile(resolve(process.env.SK_FEED_PREVIEW === '1' ? 'data/feeds-preview.json' : 'data/feeds.json'), 'utf8'));
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }

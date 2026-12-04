@@ -110,6 +110,7 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
   {partnerStories.length > 0 && <section class="sk-band sk-partner-stories" aria-labelledby="partner-stories">
     <h2 id="partner-stories">From our sports reading list</h2>
     <div class="sk-collection-stories">{partnerStories.map(post => <a href={post.path}>
+      {post.image && <img src={post.image} alt="" loading="lazy" width="320" height="180" />}
       <small>{post.sourceName} · {post.categories?.[0]}</small>
       <strong>{plain(post.title)}</strong><span aria-hidden="true">↗</span>
     </a>)}</div>
@@ -124,18 +125,14 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
         <a href={`#stories-${key}`} data-story-filter={key} aria-pressed={key === 'all'}>{label}</a>)}
     </div>
     <p class="sk-library-count" role="status"></p>
-    <div class="sk-library-grid" id="sk-story-results">
+    <div class="sk-library-grid" id="sk-story-results" data-ad-host={process.env.SK_LIVE_AD_HOST} data-ad-unit={process.env.SK_FEED_ADSENSE_SLOT}>
       {posts.map((post, index) => <a href={post.path} hidden={index >= 5} data-story-topics={[...storyTopics(post), ...(games.includes(post) ? ['challenges'] : [])].join(' ')}>
         {post.image && <img src={post.image} alt="" loading="lazy" decoding="async" />}
         <div><small>{post.categories?.find(category => category !== 'Uncategorized')}</small>
         <h3>{plain(post.title)}</h3></div>
       </a>)}
     </div>
-    <nav class="sk-library-pages" aria-label="Story pages" hidden>
-      <button type="button" data-story-page="-1" aria-controls="sk-story-results">← Previous</button>
-      <span data-story-page-label></span>
-      <button type="button" data-story-page="1" aria-controls="sk-story-results">Next →</button>
-    </nav>
+    <div data-story-sentinel aria-hidden="true"></div>
     <noscript><a href="/desk/coverage/">View all stories</a></noscript>
   </section>
 </Layout>
@@ -213,50 +210,75 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
   const filters = [...document.querySelectorAll<HTMLAnchorElement>('[data-story-filter]')];
   const cards = [...document.querySelectorAll<HTMLAnchorElement>('[data-story-topics]')];
   if (!library) return;
-  const navigation = library.querySelector<HTMLElement>('.sk-library-pages')!;
-  const previous = navigation.querySelector<HTMLButtonElement>('[data-story-page="-1"]')!;
-  const next = navigation.querySelector<HTMLButtonElement>('[data-story-page="1"]')!;
-  const label = navigation.querySelector('[data-story-page-label]')!;
-  const pageSize = 5;
-  let page = 0;
+  const grid = library.querySelector<HTMLElement>('#sk-story-results')!;
+  const sentinel = library.querySelector('[data-story-sentinel]')!;
+  const width = matchMedia('(max-width: 620px)');
+  let columns = width.matches ? 1 : 2;
+  let shown = 0;
+  let matching: HTMLAnchorElement[] = [];
+
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) appendStories();
+  }, { rootMargin: '350px' });
+
+  function appendStories() {
+    if (shown >= matching.length) return;
+    const batch = matching.slice(shown, shown + columns * 2);
+    if (shown && batch.length >= columns && grid.dataset.adHost === location.hostname &&
+        /^\d+$/.test(grid.dataset.adUnit ?? '')) {
+      const wrapper = document.createElement('aside');
+      wrapper.className = 'sk-feed-break';
+      wrapper.setAttribute('aria-label', 'Advertisement');
+      const ad = document.createElement('ins');
+      ad.className = 'adsbygoogle';
+      ad.style.display = 'block';
+      ad.dataset.adClient = 'ca-pub-6869087048261072';
+      ad.dataset.adSlot = grid.dataset.adUnit;
+      ad.dataset.adFormat = 'auto';
+      ad.dataset.fullWidthResponsive = 'true';
+      wrapper.append(ad);
+      grid.append(wrapper);
+      const win = window as Window & { adsbygoogle?: unknown[] };
+      try { (win.adsbygoogle ??= []).push({}); } catch { wrapper.remove(); }
+    }
+    batch.forEach((card, index) => {
+      card.hidden = false;
+      card.classList.toggle('sk-story-span', batch.length % columns !== 0 && index === batch.length - 1);
+      grid.append(card);
+    });
+    shown += batch.length;
+    if (status) status.textContent = `Showing ${shown} of ${matching.length} stories`;
+    observer.unobserve(sentinel);
+    if (shown < matching.length) observer.observe(sentinel);
+  }
 
   function renderStories() {
     const key = location.hash.startsWith('#stories-') ? location.hash.slice(9) : 'all';
     const active = filters.some(filter => filter.dataset.storyFilter === key) ? key : 'all';
     const query = search?.value.trim().toLowerCase() ?? '';
-    const matching = cards.filter(card =>
+    matching = cards.filter(card =>
       (active === 'all' || card.dataset.storyTopics?.split(' ').includes(active)) &&
       card.querySelector('h3')?.textContent?.toLowerCase().includes(query));
-    const pageCount = Math.ceil(matching.length / pageSize);
-    page = Math.max(0, Math.min(page, pageCount - 1));
-    const first = page * pageSize;
-    const visible = new Set(matching.slice(first, first + pageSize));
-    for (const card of cards) card.hidden = !visible.has(card);
+    observer.unobserve(sentinel);
+    grid.replaceChildren();
+    shown = 0;
     for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.storyFilter === active));
-    if (status) status.textContent = matching.length
-      ? `Stories ${first + 1}–${first + visible.size} of ${matching.length}`
-      : 'No matching stories.';
-    navigation.hidden = pageCount <= 1;
-    label.textContent = `Page ${page + 1} of ${pageCount}`;
-    previous.disabled = page === 0;
-    next.disabled = page + 1 >= pageCount;
+    if (status) status.textContent = 'No matching stories.';
+    appendStories();
   }
   function navigateStories() {
-    page = 0;
     renderStories();
     if (location.hash.startsWith('#stories-')) library?.scrollIntoView();
   }
-  search?.addEventListener('input', () => { page = 0; renderStories(); });
-  for (const button of [previous, next]) {
-    button.addEventListener('click', () => {
-      page += Number(button.dataset.storyPage);
-      renderStories();
-      library.scrollIntoView();
-      if (button.disabled) (button === next ? previous : next).focus({ preventScroll: true });
-    });
-  }
+  function resize() { columns = width.matches ? 1 : 2; renderStories(); }
+  search?.addEventListener('input', renderStories);
+  width.addEventListener('change', resize);
   addEventListener('hashchange', navigateStories);
-  document.addEventListener('astro:before-swap', () => removeEventListener('hashchange', navigateStories), { once: true });
+  document.addEventListener('astro:before-swap', () => {
+    observer.disconnect();
+    width.removeEventListener('change', resize);
+    removeEventListener('hashchange', navigateStories);
+  }, { once: true });
   navigateStories();
   });
 </script>
