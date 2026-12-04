@@ -72,7 +72,8 @@ if (process.argv.includes('--bootstrap-owner')) {
   if (process.env.SK_CMS_TEST_SETUP) throw Error('Bootstrap is unavailable in test setup.');
   const owner = db.users.find(account => account.owner);
   if (owner && !owner.mustChange) throw Error('An owner password is already active. Use the recovery flow.');
-  const username = owner?.username ?? 'sportskeeda-owner';
+  const username = owner && owner.username !== 'sportskeeda-owner' ? owner.username : 'admin@sportskeeda';
+  if (db.users.some(account => !account.owner && account.username === username)) throw Error('The owner username is already assigned.');
   const temporary = secret();
   const availableUntil = Date.now() + 60 * 60000;
   const credentials = passwordRecord(temporary);
