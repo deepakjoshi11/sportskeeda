@@ -94,14 +94,27 @@ const initialPassword = process.env.SK_CMS_SETUP_PASSWORD;
 const initialDeadline = Date.parse(process.env.SK_CMS_SETUP_EXPIRES ?? '');
 delete process.env.SK_CMS_SETUP_PASSWORD;
 delete process.env.SK_CMS_SETUP_EXPIRES;
-if (hosted && origin.endsWith('.hostingersite.com') && !db.users.length &&
-    typeof initialPassword === 'string' && passwordValid(initialPassword) &&
-    initialDeadline > Date.now() && initialDeadline <= Date.now() + 60 * 60000) {
+if (hosted && origin.endsWith('.hostingersite.com') && initialPassword) {
   const username = 'admin@sportskeeda';
-  save(username, 'temporary-owner-issued', username, updated => {
-    updated.users.push({ username, ...passwordRecord(initialPassword), active: true, owner: true,
-      permissions: [], mustChange: true, availableUntil: initialDeadline, used: false });
-  });
+  const now = Date.now();
+  const owner = db.users.find(account => account.owner);
+  const expired = owner?.username === username && owner.active && owner.mustChange &&
+    Number.isFinite(owner.availableUntil) && owner.availableUntil <= now;
+  if (db.users.length && !expired) {
+    console.info('CMS owner bootstrap skipped: an account already exists.');
+  } else if (!passwordValid(initialPassword) || !(initialDeadline > now && initialDeadline <= now + 60 * 60000)) {
+    console.info('CMS owner bootstrap skipped: password or expiry is invalid.');
+  } else {
+    const credentials = passwordRecord(initialPassword);
+    save(username, 'temporary-owner-issued', username, updated => {
+      const account = updated.users.find(user => user.owner);
+      const temporary = { username, ...credentials, active: true, owner: true,
+        permissions: [], mustChange: true, availableUntil: initialDeadline, used: false };
+      if (account) Object.assign(account, temporary);
+      else updated.users.push(temporary);
+    });
+    console.info('CMS one-time owner login is ready.');
+  }
 }
 const missing = 'This account does not have permission for that action.';
 let build = 'No preview build run from the CMS yet.';
