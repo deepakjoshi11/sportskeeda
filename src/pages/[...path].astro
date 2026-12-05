@@ -16,7 +16,7 @@ export async function getStaticPaths() {
 const { post, related } = Astro.props;
 const title = plain(post.title);
 const isArticle = post.type === 'post';
-const isInfoPage = ['/contact/', '/terms-and-conditions/'].includes(post.path);
+const isInfoPage = ['/contact/', '/terms-and-conditions/', '/about/', '/privacy-policy/'].includes(post.path);
 const placements = articlePlacements[post.path];
 const footballDynasties = post.path === '/the-legacy-of-european-football-dynasties/';
 const importedBody = html(post.body);
