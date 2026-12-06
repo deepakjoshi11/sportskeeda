@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const store = process.env.SK_CMS_STORE || new URL('./data/cms.json', import.meta.url);
+const store = process.env.SK_CMS_STORE || resolve('data/cms.json');
 export function adSettings(saved = {}) {
   return {
     taboola: saved.taboola ?? 'cloudmedia-network',

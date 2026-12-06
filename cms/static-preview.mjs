@@ -6,7 +6,7 @@ import { pipeline } from 'node:stream/promises';
 const mime = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.avif': 'image/avif', '.pdf': 'application/pdf', '.webp': 'image/webp', '.woff2': 'font/woff2',
 };
 export async function servePreview(req, res, url, directory) {
   if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }

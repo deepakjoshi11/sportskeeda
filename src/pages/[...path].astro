@@ -6,14 +6,19 @@ import ArticleQuiz from '../components/ArticleQuiz.astro';
 import { campaignQuizzes } from '../campaign-quizzes.mjs';
 import { desks, entries, plain } from '../editorial.mjs';
 import { html } from '../../content.mjs';
+import { archives } from '../archives.mjs';
 export async function getStaticPaths() {
   const all = await entries();
-  return all.map(post => ({ params: { path: decodeURI(post.path.replace(/^\/|\/$/g, '')) }, props: {
+  const articles = all.map(post => ({ params: { path: decodeURI(post.path.replace(/^\/|\/$/g, '')) }, props: {
     post, related: all.filter(item => item.type === 'post' && item.path !== post.path &&
       item.categories?.some(category => post.categories?.includes(category))).slice(0, 2)
   } }));
+  const topics = await archives(all);
+  return [...articles, ...topics.map(archive => ({ params: { path: decodeURI(archive.path.slice(1, -1)) }, props: {
+    archive, post: { path: archive.path, title: archive.title, type: 'page', body: '' }, related: [],
+  } }))];
 }
-const { post, related } = Astro.props;
+const { post, related, archive } = Astro.props;
 const title = plain(post.title);
 const isArticle = post.type === 'post';
 const isInfoPage = ['/contact/', '/terms-and-conditions/', '/about/', '/privacy-policy/'].includes(post.path);
@@ -43,7 +48,7 @@ const desk = Object.entries(desks).reverse().find(([, value]) =>
 const date = post.date && Number.isFinite(Date.parse(post.date)) ?
   new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'Asia/Kolkata' }).format(new Date(post.date)) : '';
 ---
-<Layout title={title} description={campaignQuiz?.intro || plain(post.seoDescription || post.excerpt || post.body).slice(0, 160)} noindex={Boolean(post.sourceUrl)} path={post.path} article={post.type === 'post' ? post : undefined}>
+<Layout title={title} description={campaignQuiz?.intro || plain(post.seoDescription || post.excerpt || post.body).slice(0, 160)} noindex={Boolean(post.sourceUrl) || Boolean(archive && !archive.matches.length)} path={post.path} article={post.type === 'post' ? post : undefined}>
   {isArticle && <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Latest</a>
     {desk && <a href={`/desk/${desk[0]}/`}>{desk[1].title}</a>}
   </nav>}
@@ -53,6 +58,12 @@ const date = post.date && Number.isFinite(Date.parse(post.date)) ?
     {post.image && <img src={post.image} alt="" fetchpriority="high" />}
     {post.directAnswer && <aside class="sk-direct-answer"><h2>At a glance</h2><p>{post.directAnswer}</p></aside>}
     {campaignQuiz && <ArticleQuiz quiz={campaignQuiz} />}
+    {archive && (archive.matches.length ? <div class="grid">
+      {archive.matches.map(item => <article class="card"><a href={item.path}>
+        {item.image && <img src={item.image} alt="" loading="lazy" decoding="async" />}
+        <div class="card-copy"><h2>{plain(item.title)}</h2></div>
+      </a></article>)}
+    </div> : <p>No published articles on this topic. <a href="/#discover">Browse all stories</a>.</p>)}
     <div class="body">
       {chapters.map(chapter => <><Fragment set:html={chapter.content} />
         {chapter.slot && <AdPreview placement={`taboola-mid-article-thumbnails_${chapter.slot}`} />}

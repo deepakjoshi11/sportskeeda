@@ -375,7 +375,7 @@ createServer(async (req, res) => {
         const action = get('action');
         const existing = effective(path);
         const row = db.entries[path];
-        if (!allowedPath(path) || /^\/(?:desk|wire|brand|cms|_astro)(?:\/|$)/i.test(path)) throw Error('Enter a valid, unused article or page path.');
+        if (!allowedPath(path) || /^\/(?:desk|wire|brand|cms|_astro|category|tag|wp-content)(?:\/|$)/i.test(path)) throw Error('Enter a valid, unused article or page path.');
         if (!get('original') && (existing || path !== path.toLowerCase() || /\./.test(path))) throw Error('Use a unique lowercase URL without dots.');
         if (get('original') && !existing) throw Error('Content unavailable.');
         const need = { draft: existing ? 'edit' : 'create', publish: existing ? 'edit' : 'create', 'publish-saved': 'publish', unpublish: 'publish', delete: 'delete', restore: 'delete' }[action];
