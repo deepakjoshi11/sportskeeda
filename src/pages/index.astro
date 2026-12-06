@@ -57,6 +57,9 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
     </div>
     <ChallengePanel />
   </section>
+  <div class="sk-home-sponsor sk-home-feed">
+    <AdPreview placement={homepagePlacement} variant="ribbon" />
+  </div>
   <section class="sk-band sk-sport-edition" aria-labelledby="sport-desk">
     <AnimatedHeading id="sport-desk" text="Pick your sport" />
     {shelves.map(({label, key, icon, question, answer, stories}) => <section class="sk-shelf" data-sport={key} data-accent={key === "cricket" ? "#89522c" : key === "basketball" ? "#69568a" : "#22745d"}>
@@ -134,9 +137,6 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
     <div data-story-sentinel aria-hidden="true"></div>
     <noscript><a href="/desk/coverage/">View all stories</a></noscript>
   </section>
-  <div class="sk-home-sponsor sk-home-feed">
-    <AdPreview placement={homepagePlacement} variant="ribbon" />
-  </div>
 </Layout>
 <script>
   document.addEventListener('astro:page-load', () => {

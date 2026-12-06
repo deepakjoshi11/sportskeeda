@@ -54,7 +54,7 @@ const hostname = process.env.SK_LIVE_AD_HOST?.trim().toLowerCase();
           observer.unobserve(entry.target);
           showSlot(entry.target);
         }
-      }, { rootMargin: '800px 0px' });
+      }, { rootMargin: '1500px 0px' });
       for (const slot of slots) observer.observe(slot);
       if (window.requestIdleCallback) requestIdleCallback(loadAds, { timeout: 4000 }); else setTimeout(loadAds, 2500);
     });
