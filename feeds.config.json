@@ -4,6 +4,16 @@
     {"name":"Last Word on Sports Hockey","url":"https://lastwordonsports.com/hockey/feed/","articleHost":"lastwordonsports.com","category":"Hockey","policy":"headline-and-link","preview":true,"approved":true},
     {"name":"Awful Announcing","url":"https://awfulannouncing.com/feed","articleHost":"awfulannouncing.com","category":"Sports Media","policy":"headline-and-link","preview":true,"approved":true},
     {"name":"Busted Coverage","url":"https://bustedcoverage.com/feed/","articleHost":"bustedcoverage.com","category":"Off the field","policy":"headline-and-link","preview":true,"approved":true},
-    {"name":"Daily Hive","url":"https://dailyhive.com/feed","articleHost":"dailyhive.com","category":"Canadian Sports","policy":"headline-and-link","preview":true,"approved":true,"pathPattern":"(?:^|/)(?:sports|canucks|leafs|flames|oilers|hockey|raptors|blue-jays|whitecaps)(?:[-/]|$)"}
+    {"name":"Daily Hive","url":"https://dailyhive.com/feed","articleHost":"dailyhive.com","category":"Canadian Sports","policy":"headline-and-link","preview":true,"approved":true,"pathPattern":"(?:^|/)(?:sports|canucks|leafs|flames|oilers|hockey|raptors|blue-jays|whitecaps)(?:[-/]|$)"},
+    {"name":"Los Angeles Times Sports","url":"https://www.latimes.com/sports.rss","articleHost":"www.latimes.com","category":"Los Angeles Sports","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"Boston.com Sports","url":"https://www.boston.com/category/sports/feed/","articleHost":"www.boston.com","category":"Boston Sports","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"PhillyVoice Sports","url":"https://www.phillyvoice.com/feed/section/sports/","articleHost":"www.phillyvoice.com","category":"Philadelphia Sports","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"WFAA Sports","url":"https://www.wfaa.com/feeds/syndication/rss/sports","articleHost":"www.wfaa.com","category":"Dallas Sports","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"KHOU 11 Sports","url":"https://www.khou.com/feeds/syndication/rss/sports","articleHost":"www.khou.com","category":"Houston Sports","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"KING 5 Sports","url":"https://www.king5.com/feeds/syndication/rss/sports","articleHost":"www.king5.com","category":"Seattle Sports","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"KARE 11 Sports","url":"https://www.kare11.com/feeds/syndication/rss/sports","articleHost":"www.kare11.com","category":"Minnesota Sports","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"ClickOnDetroit Sports","url":"https://www.clickondetroit.com/arc/outboundfeeds/rss/category/sports/?outputType=xml&size=10","articleHost":"www.clickondetroit.com","category":"Detroit Sports","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"Denver7 Sports","url":"https://www.denver7.com/sports.rss","articleHost":"www.denver7.com","category":"Denver Sports","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"WRAL Sports","url":"https://api.wral.com/feed/v1/feed?id=a16720d0-c050-4474-8d69-ada4b64e9479&type=rss","articleHost":"www.wral.com","category":"Carolina Sports","policy":"headline-and-link","preview":true,"approved":true}
   ]
 }
