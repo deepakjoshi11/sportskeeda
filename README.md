@@ -34,4 +34,14 @@ The importer refreshes public posts and pages, preserves their paths, attaches p
 
 To load the production publisher tags on an authorized hostname, set `SK_LIVE_AD_HOST` to that exact hostname and rebuild. Unconfigured builds show layout previews. Review provider approval and consent settings before using paid inventory on staging. The implementation includes Taboola publisher placements and the AdSense loader. Advertiser campaign pixels are separate.
 
-The homepage story browser appends two responsive rows at a time. To serve paid ads between story batches, configure an approved responsive AdSense unit ID through `SK_FEED_ADSENSE_SLOT` alongside `SK_LIVE_AD_HOST`. Existing Taboola placements keep their original provider names. For approved feed sources, `imageHost` may name a licensed HTTPS image host. The standard build reads `data/feeds.json` after an approved feed import. Run the importer on your publishing schedule before rebuilding.
+The homepage story browser appends three responsive rows at a time. To serve paid ads between story batches, configure an approved responsive AdSense unit ID through `SK_FEED_ADSENSE_SLOT` alongside `SK_LIVE_AD_HOST`. Existing Taboola placements keep their original provider names. For approved feed sources, `imageHost` may name a licensed HTTPS image host. The standard build reads `data/feeds.json` after an approved feed import. Run the importer on your publishing schedule before rebuilding.
+
+### Production cutover
+
+Use the Hostinger Node application with entry point `staging.mjs` and build command `npm run build`. On the production release set `SK_CMS_ORIGIN=https://sportskeeda.co.in`, `SK_LIVE_AD_HOST=sportskeeda.co.in`, and `SK_INDEXABLE=1`. Keep the verified private `SK_CMS_STORE` supplied by the production operator and take a backup before switching the active release. CMS access remains private.
+
+Include the verified public `data/wordpress.json` snapshot in the deployment package. Otherwise the production build may try to call the old WordPress API on its own hostname after that hostname has already been switched. The archive must exclude the CMS store, analytics, credentials, and local build outputs.
+
+Before switching DNS, serve the WordPress uploads under their original paths on the new stack or migrate them to a verified media origin and update all references. Preserve or explicitly redirect indexed WordPress category and tag archives to equivalent destinations. Keep the old origin and a tested rollback available.
+
+Verify on the production hostname after cutover: HTTPS, homepage and article canonicals, indexable response headers, public robots.txt and sitemap, representative legacy URLs, CMS sign-in, live publisher requests and filled creatives. Verify approved seller records and provider configuration with Google and Taboola. The homepage feed AdSense slot is optional and requires its own valid unit ID. Search and answer engine performance can be measured after crawling.
