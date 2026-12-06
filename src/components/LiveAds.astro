@@ -65,10 +65,12 @@ const hostname = process.env.SK_LIVE_AD_HOST?.trim().toLowerCase();
           for (const entry of entries) {
             if (!entry.isIntersecting) continue;
             observer.unobserve(entry.target);
-            showSlot(entry.target);
+            const slot = entry.target.querySelector('[data-taboola-placement]');
+            if (slot) showSlot(slot);
           }
         }, { rootMargin: '1500px 0px' });
-        for (const slot of document.querySelectorAll('[data-taboola-placement]')) observer.observe(slot);
+        // Watch the visible card, not the empty slot inside it: an empty box never counts as on screen.
+        for (const slot of document.querySelectorAll('[data-taboola-placement]')) observer.observe(slot.closest('.sk-ad-preview'));
         loadAds();
       });
     });
