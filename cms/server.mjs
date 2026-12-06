@@ -1,3 +1,5 @@
+import { openAnalytics, reportDay } from './analytics.mjs';
+import { campaignQuizzes } from '../src/campaign-quizzes.mjs';
 import { adSettings } from '../ad-settings.mjs';
 import { createServer } from 'node:http';
 import { randomBytes, randomInt, createHmac, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
@@ -30,6 +32,8 @@ function read(url, fallback) {
   try { return JSON.parse(readFileSync(url, 'utf8')); }
   catch (error) { if (error.code === 'ENOENT') return fallback; throw error; }
 }
+let analytics;
+function usage() { return analytics ??= openAnalytics(store); }
 const db = read(store, { users: [], entries: {}, audit: [] });
 const originals = new Map(read(new URL('data/wordpress.json', root), []).map(post => [post.path, post]));
 const permissions = { create: 'Create drafts', edit: 'Edit drafts', publish: 'Publish or unpublish', delete: 'Trash or restore content', users: 'Manage logins and permissions', build: 'Rebuild the local preview' };
@@ -187,13 +191,13 @@ function page(res, status, title, body, user, session) {
   res.end(prefix ? document.replace(/\b(href|action|src)="\/(?!\/)/g, '$1="' + prefix + '/') : document);
 }
 function redirect(res, path) { res.writeHead(303, { Location: prefix + path }); res.end(); }
-async function readForm(req) {
+async function readForm(req, maxBytes = 350000) {
   if (!req.headers['content-type']?.startsWith('application/x-www-form-urlencoded')) throw new Error('Invalid form.');
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 350000) throw new Error('Form is too large.');
+    if (size > maxBytes) throw new Error('Form is too large.');
     chunks.push(chunk);
   }
   return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
@@ -267,6 +271,20 @@ createServer(async (req, res) => {
     }
     if (req.method === 'POST') {
       if (req.headers.origin !== origin) return page(res, 403, 'Request rejected', '');
+      if (url.pathname === '/metrics') {
+        const values = await readForm(req, 512);
+        const kind = values.get('kind');
+        const path = values.get('path') ?? '';
+        const row = db.entries[path];
+        const article = !row?.deleted && !row?.unpublished &&
+          (row?.published ?? originals.get(path))?.type === 'post';
+        const game = Object.hasOwn(campaignQuizzes, path) || ['/game/quick-play/', '/game/dare-to-play/'].includes(path);
+        if (kind !== 'view' || !article) {
+          if (kind !== 'game' || !game) return res.writeHead(204).end();
+        }
+        usage().record(kind + ':' + path);
+        return res.writeHead(204).end();
+      }
       const values = await readForm(req);
       const get = name => values.get(name)?.trim() ?? '';
       const password = values.get('password') ?? '';
@@ -449,7 +467,34 @@ createServer(async (req, res) => {
     if (user.mustChange || url.searchParams.has('password')) return page(res, 200, 'Change password',
       form('/change-password', (user.mustChange ? '<p>Set a permanent password to unlock the CMS.</p>' : field('current', 'Current password', '', 'password')) +
         field('password', 'New password (at least 12 characters)', '', 'password') + button('Set password'), session), user, session);
-    const menu = `<nav><a href="/">Content</a><a href="/?password">Change password</a>${check(user, 'create') ? '<a href="/?new">New content</a>' : ''}${check(user, 'users') ? '<a href="/?accounts">Users and permissions</a>' : ''}${user.owner ? '<a href="/?ads">Ad settings</a>' : ''}</nav>`;
+    const menu = `<nav><a href="/">Content</a><a href="/?password">Change password</a>${check(user, 'create') ? '<a href="/?new">New content</a>' : ''}${check(user, 'users') ? '<a href="/?accounts">Users and permissions</a>' : ''}${user.owner ? '<a href="/?ads">Ad settings</a><a href="/?analytics">Analytics</a>' : ''}</nav>`;
+    if (url.searchParams.has('analytics')) {
+      if (!user.owner) return page(res, 403, 'Access denied', missing, user, session);
+      const reports = usage();
+      const today = reportDay();
+      const days = [today, ...reports.dates().filter(day => day !== today)];
+      const requestedDay = url.searchParams.get('day');
+      const day = days.includes(requestedDay) ? requestedDay : today;
+      const rows = new Map();
+      for (const [key, count] of Object.entries(reports.totals(day))) {
+        const [kind, path] = key.split(':');
+        const row = rows.get(path) ?? { views: 0, games: 0 };
+        if (kind === 'view') row.views = count;
+        if (kind === 'game') row.games = count;
+        rows.set(path, row);
+      }
+      const titles = { '/game/quick-play/': 'Quick Play', '/game/dare-to-play/': 'Dare to Play' };
+      const ordered = [...rows].sort((a, b) => (b[1].views + b[1].games) - (a[1].views + a[1].games));
+      const summary = ordered.reduce((totals, [, row]) => ({ views: totals.views + row.views, games: totals.games + row.games }), { views: 0, games: 0 });
+      return page(res, 200, 'Content analytics', menu + `
+        <form method="get"><input type="hidden" name="analytics" value="1"><label>Reporting day · IST
+          <select name="day">${days.map(date => `<option${date === day ? ' selected' : ''}>${e(date)}</option>`).join('')}</select></label><button>View day</button></form>
+        <div class="cms-queues"><span>Article views <strong>${summary.views}</strong></span><span>Game clicks <strong>${summary.games}</strong></span></div>
+        <p>Counts recorded activity from this deployment. Repeat visits can count again.</p>
+        ${ordered.length ? `<div class="cms-report-table"><table><caption>Activity by content</caption><thead><tr><th scope="col">Content</th><th scope="col">Views</th><th scope="col">Game clicks</th></tr></thead><tbody>
+          ${ordered.map(([path, row]) => `<tr><th scope="row">${titles[path] || e(path)}</th><td>${row.views}</td><td>${row.games}</td></tr>`).join('')}
+        </tbody></table></div>` : '<p>No activity recorded for this day.</p>'}`, user, session);
+    }
     if (url.searchParams.has('ads')) {
       if (!user.owner) return page(res, 403, 'Access denied', missing, user, session);
       const ads = adSettings(db.ads);

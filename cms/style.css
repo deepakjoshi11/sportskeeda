@@ -63,3 +63,11 @@ body:not(.cms-auth) input,body:not(.cms-auth) textarea,body:not(.cms-auth) selec
 .cms-entry-path{display:block;font-size:.8rem;color:#425f55;overflow-wrap:anywhere}
 .cms-entry-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;font-size:.85rem;color:#425f55}
 .cms-content-panel .entries a{font-weight:700}
+
+.cms-report-table{overflow:auto;border:1px solid #cdded5;border-radius:.8rem;background:#fff}
+.cms-report-table table{width:100%;border-collapse:collapse}
+.cms-report-table caption,.cms-report-table th,.cms-report-table td{padding:.65rem .85rem;text-align:start}
+.cms-report-table caption{font-weight:750}
+.cms-report-table tbody tr{border-top:1px solid #d9e6de}
+.cms-queues>span{padding:.75rem;background:#fff;border:1px solid #cdded5;border-radius:.75rem}
+.cms-queues>span strong{display:block}

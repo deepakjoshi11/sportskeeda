@@ -60,6 +60,17 @@ try {
   assert.equal(review.status,200);
   assert.match(await review.text(), /CMS smoke story/);
   await action(owner,'/content',{original:article.path,revision:'1',action:'publish-saved'});
+  const beforeAnalytics = await readFile(store,'utf8');
+  assert.equal((await request('/metrics',{kind:'view',path:article.path})).status,204);
+  assert.equal((await request('/metrics',{kind:'game',path:'/game/quick-play/'})).status,204);
+  assert.equal((await request('/?analytics',null,writer.cookie)).status,403);
+  const report = await request('/?analytics',null,owner.cookie);
+  assert.equal(report.status,200);
+  const reportHtml = await report.text();
+  assert.match(reportHtml, /Quick Play/);
+  assert.match(reportHtml, /Article views <strong>1<\/strong>/);
+  assert.match(reportHtml, /Game clicks <strong>1<\/strong>/);
+  assert.equal(await readFile(store,'utf8'),beforeAnalytics);
   if (hosted) {
     const path = local + article.path;
     let page;
