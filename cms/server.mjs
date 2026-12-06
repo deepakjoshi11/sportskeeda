@@ -129,7 +129,11 @@ let rebuildQueued = false;
 let attempts = [];
 const stagingFeeds = hosted && origin === 'https://hybrid-sienna-aardvark-56.hostingersite.com';
 const productionFeeds = hosted && indexableSite && process.env.SK_FEEDS_ENABLED === '1';
+const feedsScheduled = stagingFeeds || productionFeeds;
+const feedSources = read(new URL('feeds.config.json', root), { sources: [] }).sources;
 let publishedFeedSnapshot;
+let feedCheckedAt;
+let feedResult = 'Waiting for the first check.';
 function runPreviewCommand(args, env = process.env) {
   return new Promise(resolveExit => {
     const child = spawn(process.execPath, args, {
@@ -152,6 +156,8 @@ async function rebuildPreview({ refreshFeeds = false } = {}) {
     if (refreshFeeds) {
       const snapshot = feedSnapshotPath(stagingFeeds);
       const refreshed = await runPreviewCommand(stagingFeeds ? ['feeds.mjs', '--preview'] : ['feeds.mjs']);
+      feedCheckedAt = new Date();
+      feedResult = refreshed ? 'Feed check completed.' : 'Some feeds could not be checked. See runtime logs.';
       const current = read(snapshot, []);
       feedSnapshot = JSON.stringify(current);
       if (current.length === 0 || publishedFeedSnapshot === feedSnapshot) {
@@ -186,7 +192,7 @@ async function rebuildPreview({ refreshFeeds = false } = {}) {
   }
 }
 
-if (stagingFeeds || productionFeeds) {
+if (feedsScheduled) {
   const refresh = () => void rebuildPreview({ refreshFeeds: true });
   setTimeout(refresh, 3000).unref();
   setInterval(refresh, 60 * 60 * 1000).unref();
@@ -455,6 +461,13 @@ createServer(async (req, res) => {
         resets.delete(username);
         return redirect(res, '/?accounts');
       }
+      if (url.pathname === '/feeds/refresh') {
+        if (!user.owner) return page(res, 403, 'Access denied', missing, user, session);
+        if (!feedsScheduled) return page(res, 409, 'Feed publishing is disabled', '<a href="/?feeds">Back to RSS feeds</a>', user, session);
+        if (building) return page(res, 409, 'A build is already running', '<a href="/?feeds">Back to RSS feeds</a>', user, session);
+        void rebuildPreview({ refreshFeeds: true });
+        return redirect(res, '/?feeds');
+      }
       if (url.pathname === '/build') {
         if (!check(user, 'build')) return page(res, 403, 'Access denied', missing, user, session);
         void rebuildPreview();
@@ -473,7 +486,22 @@ createServer(async (req, res) => {
     if (user.mustChange || url.searchParams.has('password')) return page(res, 200, 'Change password',
       form('/change-password', (user.mustChange ? '<p>Set a permanent password to unlock the CMS.</p>' : field('current', 'Current password', '', 'password')) +
         field('password', 'New password (at least 12 characters)', '', 'password') + button('Set password'), session), user, session);
-    const menu = `<nav><a href="/">Content</a><a href="/?password">Change password</a>${check(user, 'create') ? '<a href="/?new">New content</a>' : ''}${check(user, 'users') ? '<a href="/?accounts">Users and permissions</a>' : ''}${user.owner ? '<a href="/?ads">Ad settings</a><a href="/?analytics">Analytics</a>' : ''}</nav>`;
+    const menu = `<nav><a href="/">Content</a><a href="/?password">Change password</a>${check(user, 'create') ? '<a href="/?new">New content</a>' : ''}${check(user, 'users') ? '<a href="/?accounts">Users and permissions</a>' : ''}${user.owner ? '<a href="/?ads">Ad settings</a><a href="/?analytics">Analytics</a><a href="/?feeds">RSS feeds</a>' : ''}</nav>`;
+    if (url.searchParams.has('feeds')) {
+      if (!user.owner) return page(res, 403, 'Access denied', missing, user, session);
+      const snapshot = read(feedSnapshotPath(stagingFeeds), []);
+      const shownAt = feedCheckedAt?.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      const sources = feedSources.filter(source => stagingFeeds ? source.preview : source.approved);
+      return page(res, 200, 'RSS feeds', menu + `
+        <p class="cms-status" role="status">${feedsScheduled ? 'Automatic checks run hourly while the app is running.' : 'Automatic checks are disabled.'}
+          ${shownAt ? 'Last check: ' + e(shownAt) + ' IST. ' + e(feedResult) : ''} ${e(build)}</p>
+        ${feedsScheduled && !building ? form('/feeds/refresh', button('Check feeds now'), session) : ''}
+        <div class="cms-report-table"><table><caption>Configured sources</caption><thead><tr><th scope="col">Source</th><th scope="col">Saved stories</th></tr></thead><tbody>
+          ${sources.map(source => `<tr><th scope="row"><a href="${e(source.url)}">${e(source.name)}</a></th><td>${snapshot.filter(item => item.sourceName === source.name).length}</td></tr>`).join('')}
+        </tbody></table></div>
+        <h2>Latest imported links</h2>${snapshot.length ? `<ul class="entries">${snapshot.slice(0, 20).map(item =>
+          `<li><a href="${e(origin + item.path)}">${html(item.title).replace(/<[^>]*>/g, '')}</a><small>${e(item.sourceName)}</small></li>`).join('')}</ul>` : '<p>No links have been imported yet.</p>'}`, user, session);
+    }
     if (url.searchParams.has('analytics')) {
       if (!user.owner) return page(res, 403, 'Access denied', missing, user, session);
       const reports = usage();

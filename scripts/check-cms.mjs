@@ -45,6 +45,9 @@ try {
   await action(temporary,'/content',{path:'/blocked/',action:'draft'},403);
   await action(temporary,'/change-password',{password:permanent});
   const writer=await login('writer',permanent);
+  assert.equal((await request('/?feeds',null,writer.cookie)).status,403);
+  await action(writer,'/feeds/refresh',{},403);
+  assert.match(await (await request('/?feeds',null,owner.cookie)).text(), /Configured sources/);
   const adSettings={revision:'0',taboola:'staging-demo',publisher:'ca-pub-0000000000000000',feedSlot:'12345'};
   assert.equal((await request('/?ads',null,writer.cookie)).status,403);
   await action(writer,'/ads',adSettings,403);
