@@ -1,17 +1,29 @@
 import Parser from 'rss-parser';
-import { readFile, mkdir, open, unlink } from 'node:fs/promises';
-import { data, escape, html, read, save } from './content.mjs';
-import { createHash } from 'node:crypto';
+import { readFile, mkdir, open, unlink, rename, stat, writeFile } from 'node:fs/promises';
+import { escape, html } from './content.mjs';
+import { createHash, randomUUID } from 'node:crypto';
+import { dirname } from 'node:path';
+import { feedSnapshotPath } from './feed-storage.mjs';
 const settings = JSON.parse(await readFile(new URL('./feeds.config.json', import.meta.url)));
 const preview = process.argv.includes('--preview');
-if (!preview && !settings.enabled) { console.log('RSS publishing disabled'); process.exit(0); }
+if (!preview && !settings.enabled && process.env.SK_FEEDS_ENABLED !== '1') { console.log('RSS publishing disabled'); process.exit(0); }
 const parser = new Parser({ customFields: { item: ['media:thumbnail', 'media:content'] } });
-await mkdir(data, { recursive: true });
-const output = preview ? 'feeds-preview.json' : 'feeds.json';
-const lock = new URL(output + '.lock', data);
+const output = feedSnapshotPath(preview);
+await mkdir(dirname(output), { recursive: true });
+const lock = output + '.lock';
+try {
+  const metadata = await stat(lock);
+  if (Date.now() - metadata.mtimeMs > 10 * 60 * 1000) await unlink(lock);
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
 const handle = await open(lock, 'wx');
 try {
-  const existing = new Map((await read(output)).map(item => [item.path, item]));
+  const rows = await readFile(output, 'utf8').then(JSON.parse, error => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  });
+  const existing = new Map(rows.map(item => [item.path, item]));
   let failed = false;
   for (const source of settings.sources) {
     if ((preview ? !source.preview : source.approved !== true) || source.policy !== 'headline-and-link') continue;
@@ -60,7 +72,14 @@ try {
       console.log(source.name + ': ' + added + ' new links');
     } catch (error) { failed = true; console.error('Feed failed:', source.name, error.message); }
   }
-  await save(output, [...existing.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 200));
+  const next = [...existing.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 200);
+  const temporary = output + '.' + randomUUID() + '.tmp';
+  try {
+    await writeFile(temporary, JSON.stringify(next, null, 2), { mode: 0o600 });
+    await rename(temporary, output);
+  } finally {
+    await unlink(temporary).catch(error => { if (error.code !== 'ENOENT') throw error; });
+  }
   if (failed) process.exitCode = 1;
 } finally {
   await handle.close();

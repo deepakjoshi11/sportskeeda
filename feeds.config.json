@@ -1,9 +1,9 @@
 {
   "enabled": false,
   "sources": [
-    {"name":"Last Word on Sports Hockey","url":"https://lastwordonsports.com/hockey/feed/","articleHost":"lastwordonsports.com","category":"Hockey","policy":"headline-and-link","preview":true},
-    {"name":"Awful Announcing","url":"https://awfulannouncing.com/feed","articleHost":"awfulannouncing.com","category":"Sports Media","policy":"headline-and-link","preview":true},
-    {"name":"Busted Coverage","url":"https://bustedcoverage.com/feed/","articleHost":"bustedcoverage.com","category":"Off the field","policy":"headline-and-link","preview":true},
-    {"name":"Daily Hive","url":"https://dailyhive.com/feed","articleHost":"dailyhive.com","category":"Canadian Sports","policy":"headline-and-link","preview":true,"pathPattern":"(?:^|/)(?:sports|canucks|leafs|flames|oilers|hockey|raptors|blue-jays|whitecaps)(?:[-/]|$)"}
+    {"name":"Last Word on Sports Hockey","url":"https://lastwordonsports.com/hockey/feed/","articleHost":"lastwordonsports.com","category":"Hockey","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"Awful Announcing","url":"https://awfulannouncing.com/feed","articleHost":"awfulannouncing.com","category":"Sports Media","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"Busted Coverage","url":"https://bustedcoverage.com/feed/","articleHost":"bustedcoverage.com","category":"Off the field","policy":"headline-and-link","preview":true,"approved":true},
+    {"name":"Daily Hive","url":"https://dailyhive.com/feed","articleHost":"dailyhive.com","category":"Canadian Sports","policy":"headline-and-link","preview":true,"approved":true,"pathPattern":"(?:^|/)(?:sports|canucks|leafs|flames|oilers|hockey|raptors|blue-jays|whitecaps)(?:[-/]|$)"}
   ]
 }

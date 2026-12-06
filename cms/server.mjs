@@ -1,3 +1,4 @@
+import { feedSnapshotPath } from '../feed-storage.mjs';
 import { openAnalytics, reportDay } from './analytics.mjs';
 import { campaignQuizzes } from '../src/campaign-quizzes.mjs';
 import { adSettings } from '../ad-settings.mjs';
@@ -127,6 +128,7 @@ let building = false;
 let rebuildQueued = false;
 let attempts = [];
 const stagingFeeds = hosted && origin === 'https://hybrid-sienna-aardvark-56.hostingersite.com';
+const productionFeeds = hosted && indexableSite && process.env.SK_FEEDS_ENABLED === '1';
 let publishedFeedSnapshot;
 function runPreviewCommand(args, env = process.env) {
   return new Promise(resolveExit => {
@@ -148,12 +150,13 @@ async function rebuildPreview({ refreshFeeds = false } = {}) {
   let feedSnapshot;
   try {
     if (refreshFeeds) {
-      const snapshot = new URL('data/feeds-preview.json', root);
-      await runPreviewCommand(['feeds.mjs', '--preview']);
+      const snapshot = feedSnapshotPath(stagingFeeds);
+      const refreshed = await runPreviewCommand(stagingFeeds ? ['feeds.mjs', '--preview'] : ['feeds.mjs']);
       const current = read(snapshot, []);
       feedSnapshot = JSON.stringify(current);
       if (current.length === 0 || publishedFeedSnapshot === feedSnapshot) {
-        build = 'No new feed links.';
+        build = refreshed ? 'Feed check completed. No new links.' : 'Feed check incomplete. See runtime logs.';
+        console.info(build);
         return;
       }
     }
@@ -166,7 +169,10 @@ async function rebuildPreview({ refreshFeeds = false } = {}) {
     if (hosted && ok) {
       previewDirectory = target;
       buildSlot = 1 - buildSlot;
-      if (feedSnapshot) publishedFeedSnapshot = feedSnapshot;
+      if (feedSnapshot) {
+        publishedFeedSnapshot = feedSnapshot;
+        console.info('RSS snapshot published in the current site build.');
+      }
     }
     build = ok ? 'Preview rebuilt.' : 'Build failed. See runtime logs.';
   } catch {
@@ -180,7 +186,7 @@ async function rebuildPreview({ refreshFeeds = false } = {}) {
   }
 }
 
-if (stagingFeeds) {
+if (stagingFeeds || productionFeeds) {
   const refresh = () => void rebuildPreview({ refreshFeeds: true });
   setTimeout(refresh, 3000).unref();
   setInterval(refresh, 60 * 60 * 1000).unref();

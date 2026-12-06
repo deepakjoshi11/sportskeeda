@@ -1,3 +1,4 @@
+import { feedSnapshotPath } from '../feed-storage.mjs';
 import sanitize from 'sanitize-html';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -9,7 +10,7 @@ export const entries = async () => {
   let wire = [];
   {
     try {
-      wire = JSON.parse(await readFile(resolve(process.env.SK_FEED_PREVIEW === '1' ? 'data/feeds-preview.json' : 'data/feeds.json'), 'utf8'));
+      wire = JSON.parse(await readFile(feedSnapshotPath(process.env.SK_FEED_PREVIEW === '1'), 'utf8'));
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }
