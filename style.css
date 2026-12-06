@@ -467,3 +467,8 @@ main{max-width:calc(var(--width) + 2rem);padding:clamp(1rem,3vw,2rem) 1rem 3rem}
   .masthead{box-shadow:none}
   .masthead nav a{flex:none;white-space:nowrap}
 }
+@media(min-width:700px){
+  .sk-home-sponsor .sk-ad-live [data-taboola-placement]{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));grid-auto-flow:dense;gap:1.25rem 1rem;align-items:start}
+  .sk-home-sponsor .sk-ad-live [data-taboola-placement]>:not(.tbl-feed-card){grid-column:1/-1}
+  .sk-home-sponsor .sk-ad-live [data-taboola-placement]>.tbl-feed-card{min-inline-size:0;margin:0!important}
+}
