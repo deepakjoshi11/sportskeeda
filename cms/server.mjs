@@ -471,19 +471,47 @@ createServer(async (req, res) => {
         `<ul>${accounts.map(item => `<li><a href="/?accounts&user=${encodeURIComponent(item.username)}">${e(item.username)}</a> · ${item.active ? 'Active' : 'Disabled'}</li>`).join('')}</ul><a href="/?accounts">New login</a>` +
         form('/accounts', `<input type="hidden" name="mode" value="${editing ? 'edit' : 'new'}">` +
           (editing ? `<input type="hidden" name="username" value="${e(editing.username)}"><h2>${e(editing.username)}</h2>` + field('password','New password (optional)', '', 'password') : accountFields()) +
-          `<label>Recovery email <input name="recoveryEmail" type="email" maxlength="254" required value="${e(editing?.recoveryEmail ?? '')}"></label><fieldset><legend>Permissions</legend>${boxes}${boxes}<label class="check"><input type="checkbox" name="active"${!editing || editing.active ? ' checked' : ''}>Login enabled</label></fieldset>` + button('Save login'), session), user, session);
+          `<label>Recovery email <input name="recoveryEmail" type="email" maxlength="254" required value="${e(editing?.recoveryEmail ?? '')}"></label><fieldset><legend>Permissions</legend>${boxes}<label class="check"><input type="checkbox" name="active"${!editing || editing.active ? ' checked' : ''}>Login enabled</label></fieldset>` + button('Save login'), session), user, session);
     }
     if (url.searchParams.has('edit') || url.searchParams.has('new')) {
       if (url.searchParams.has('new') && !check(user, 'create')) return page(res, 403, 'Access denied', missing, user, session);
       return page(res, 200, url.searchParams.has('new') ? 'New content' : 'Edit content', menu + editor(url.searchParams.get('edit') ?? '', user, session), user, session);
     }
     const paths = [...new Set([...originals.keys(), ...Object.keys(db.entries)])];
-    const query = (url.searchParams.get('q') ?? '').toLowerCase();
-    const results = paths.filter(path => !query || `${path} ${effective(path)?.title}`.toLowerCase().includes(query));
-    return page(res, 200, 'Editorial desk', menu + `<p class="cms-status" role="status">Signed in as ${e(user.username)}. ${e(build)}</p>` +
-      (check(user, 'build') ? form('/build', button('Rebuild local preview'), session) : '') +
-      '<form method="get"><label>Search content<input name="q" value="' + e(query) + '"></label><button>Find</button></form>' +
-      `<ul class="entries">${results.map(path => `<li><a href="/?edit=${encodeURIComponent(path)}">${effective(path)?.title ? html(effective(path).title).replace(/<[^>]*>/g, '') : e(path)}</a><small>${entryState(path)}</small></li>`).join('')}</ul>`, user, session);
+    const queueFor = state => state === 'Draft' || state === 'Draft changes' ? 'Review queue' : state;
+    const queues = ['All content', 'Published', 'Review queue', 'Unpublished', 'Trash'];
+    const requestedQueue = url.searchParams.get('queue');
+    const queue = queues.includes(requestedQueue) ? requestedQueue : queues[0];
+    const query = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+    const stories = paths.map(path => {
+      const item = effective(path);
+      const title = item?.title ? html(item.title).replace(/<[^>]*>/g, '') : e(path);
+      const state = entryState(path);
+      return { path, title, state, type: item?.type === 'page' ? 'Page' : 'Article', time: Date.parse(item?.modified ?? item?.date) || 0 };
+    }).sort((a, b) => b.time - a.time);
+    const counts = new Map(queues.map(name => [name, 0]));
+    counts.set(queues[0], stories.length);
+    for (const story of stories) {
+      const name = queueFor(story.state);
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    const results = stories.filter(story =>
+      (queue === queues[0] || queueFor(story.state) === queue) &&
+      (!query || `${story.path} ${story.title}`.toLowerCase().includes(query)));
+    const cards = queues.map(name => {
+      const params = new URLSearchParams({ queue: name, ...(query ? { q: query } : {}) });
+      return `<a href="/?${e(params.toString())}"${queue === name ? ' aria-current="page"' : ''}><span>${e(name)}</span><strong>${counts.get(name)}</strong></a>`;
+    }).join('');
+    return page(res, 200, 'Editorial desk', menu + `<p class="cms-status" role="status">Signed in as ${e(user.username)}. ${e(build)}</p>
+      <div class="cms-queues" aria-label="Editorial queues">${cards}</div>
+      <section class="cms-content-panel" aria-labelledby="cms-queue-title">
+        <div class="cms-content-tools"><h2 id="cms-queue-title">${e(queue)}</h2>
+          <form method="get"><input type="hidden" name="queue" value="${e(queue)}"><label>Search content<input type="search" name="q" value="${e(query)}"></label><button>Search</button></form>
+        </div>
+        ${results.length ? `<ul class="entries">${results.map(({ path, title, state, type }) =>
+          `<li><div><a href="/?edit=${encodeURIComponent(path)}">${title}</a><span class="cms-entry-path">${e(path)}</span></div><span class="cms-entry-meta">${type} <small>${state}</small></span></li>`).join('')}</ul>` : '<p>No content matches this view.</p>'}
+      </section>`
+      + (check(user, 'build') ? form('/build', button('Rebuild site'), session) : ''), user, session);
   } catch (error) {
     const message = error.code ? 'The CMS could not save this request.' : error.message;
     return page(res, 400, 'Check the request', `<p>${e(message)}</p><a href="/">Return to the editorial desk</a>`, user, session);

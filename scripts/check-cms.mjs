@@ -56,6 +56,9 @@ try {
   const article={path:'/cms-smoke-story/',revision:'0',title:'CMS smoke story',body:'<p>Article body</p><script>removed()</script>',directAnswer:'A direct answer.'};
   await action(writer,'/content',{...article,action:'publish'},403);
   await action(writer,'/content',{...article,action:'draft'});
+  const review = await request('/?queue=Review+queue&q=smoke',null,owner.cookie);
+  assert.equal(review.status,200);
+  assert.match(await review.text(), /CMS smoke story/);
   await action(owner,'/content',{original:article.path,revision:'1',action:'publish-saved'});
   if (hosted) {
     const path = local + article.path;
