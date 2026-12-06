@@ -17,13 +17,19 @@ const hostname = process.env.SK_LIVE_AD_HOST?.trim().toLowerCase();
       document.head.append(script);
     }
     let observer;
+    // Ads start on the reader's first touch or scroll, or 3 seconds after the page has loaded,
+    // whichever comes first, so ad scripts never compete with the first paint.
+    const settled = new Promise(resolve => {
+      const events = ['pointerdown', 'touchstart', 'scroll', 'keydown'];
+      const done = () => { events.forEach(name => removeEventListener(name, done)); resolve(); };
+      events.forEach(name => addEventListener(name, done, { passive: true }));
+      const fallback = () => setTimeout(done, 3000);
+      if (document.readyState === 'complete') fallback(); else addEventListener('load', fallback, { once: true });
+    });
     function loadAds() {
       loadScript('sk_adsense', 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + publisher, true);
     }
     function showSlot(slot) {
-      const preview = slot.closest('.sk-ad-preview');
-      preview.classList.add('sk-ad-live');
-      preview.querySelector('.sk-ad-label').textContent = 'Advertisement';
       window._taboola.push({
         mode: slot.dataset.taboolaMode,
         container: slot.id,
@@ -47,16 +53,24 @@ const hostname = process.env.SK_LIVE_AD_HOST?.trim().toLowerCase();
       if (previousUrl) window._taboola.push({ newPage: true });
       previousUrl = url;
       window._taboola.push({ article: 'auto' });
+      for (const slot of slots) {
+        const preview = slot.closest('.sk-ad-preview');
+        preview.classList.add('sk-ad-live');
+        preview.querySelector('.sk-ad-label').textContent = 'Advertisement';
+      }
       // Each widget starts only when the reader gets near it, so ads never block the first screen.
-      observer = new IntersectionObserver(entries => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          observer.unobserve(entry.target);
-          showSlot(entry.target);
-        }
-      }, { rootMargin: '1500px 0px' });
-      for (const slot of slots) observer.observe(slot);
-      if (window.requestIdleCallback) requestIdleCallback(loadAds, { timeout: 4000 }); else setTimeout(loadAds, 2500);
+      settled.then(() => {
+        if (previousUrl !== url) return;
+        observer = new IntersectionObserver(entries => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            observer.unobserve(entry.target);
+            showSlot(entry.target);
+          }
+        }, { rootMargin: '1500px 0px' });
+        for (const slot of document.querySelectorAll('[data-taboola-placement]')) observer.observe(slot);
+        loadAds();
+      });
     });
   }
 </script>}

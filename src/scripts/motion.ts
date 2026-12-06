@@ -58,6 +58,8 @@ async function initialize() {
   previousPath = location.pathname;
 
   const scope = document.querySelector<HTMLElement>('#content');
+  // Scroll-triggered reveal effects are desktop-only; phones show content immediately.
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   if (motion.matches || !scope?.querySelector('[data-reveal], [data-stagger], [data-parallax], [data-count], [data-accent]')) return;
   const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
   if (signal.aborted) return;
