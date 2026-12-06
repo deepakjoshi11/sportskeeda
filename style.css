@@ -462,6 +462,7 @@ main{max-width:calc(var(--width) + 2rem);padding:clamp(1rem,3vw,2rem) 1rem 3rem}
   .masthead[data-scrolled]{backdrop-filter:none;background:linear-gradient(90deg,#0b1f3a,#123a5e)}
   .masthead nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .masthead nav::-webkit-scrollbar{display:none}
+  [id]{scroll-margin-top:10.5rem}
   .masthead .masthead-top{transition:none;transform:none!important}
   .masthead{box-shadow:none}
   .masthead nav a{flex:none;white-space:nowrap}

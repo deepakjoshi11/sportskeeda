@@ -111,6 +111,28 @@ const schema = path === '/' ? {
   import '../scripts/motion';
   import '../scripts/dispatch';
   import '../scripts/analytics';
+  // The page router changes the address for same-page links without telling the page, so the
+  // menu highlight and the story filter are synced here after every in-page navigation.
+  function syncSection() {
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.masthead nav a')];
+    const samePage = links.filter(link => link.pathname === location.pathname);
+    const active = samePage.find(link => link.hash === location.hash) ?? samePage.find(link => !link.hash);
+    for (const link of links) {
+      if (link === active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    active?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    document.dispatchEvent(new CustomEvent('sk:section'));
+  }
+  addEventListener('popstate', () => setTimeout(syncSection));
+  addEventListener('hashchange', syncSection);
+  document.addEventListener('astro:page-load', syncSection);
+  document.addEventListener('click', event => {
+    const link = (event.target as Element | null)?.closest?.('.masthead nav a, a[href*="#"]') as HTMLAnchorElement | null;
+    if (link && link.origin === location.origin && link.pathname === location.pathname) {
+      setTimeout(syncSection, 30);
+    }
+  });
   document.addEventListener('astro:page-load', () => {
   const panel = document.querySelector("#sk-stats");
   const options = document.querySelector('.sk-streak-options');

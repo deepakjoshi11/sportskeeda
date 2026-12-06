@@ -275,11 +275,11 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
   function resize() { columns = width.matches ? 1 : 2; renderStories(); }
   search?.addEventListener('input', renderStories);
   width.addEventListener('change', resize);
-  addEventListener('hashchange', navigateStories);
+  document.addEventListener('sk:section', navigateStories);
   document.addEventListener('astro:before-swap', () => {
     observer.disconnect();
     width.removeEventListener('change', resize);
-    removeEventListener('hashchange', navigateStories);
+    document.removeEventListener('sk:section', navigateStories);
   }, { once: true });
   navigateStories();
   });
