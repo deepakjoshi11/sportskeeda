@@ -13,7 +13,8 @@ async function initialize() {
   const header = document.querySelector<HTMLElement>('.masthead');
   const progress = header?.querySelector<HTMLElement>('.sk-progress');
   const nativeProgress = CSS.supports('animation-timeline: scroll()');
-  const lenis = !motion.matches ? new Lenis({
+  // Phones and tablets keep native scrolling: smooth-scroll emulation stutters next to ad iframes.
+  const lenis = !motion.matches && matchMedia('(hover: hover) and (pointer: fine)').matches ? new Lenis({
     autoRaf: true, anchors: { offset: -(header?.offsetHeight ?? 0) }, stopInertiaOnNavigate: true,
     prevent: element => Boolean(element.closest('[popover], table, pre')),
   }) : undefined;
