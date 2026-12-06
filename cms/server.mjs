@@ -1,3 +1,4 @@
+import { adSettings } from '../ad-settings.mjs';
 import { createServer } from 'node:http';
 import { randomBytes, randomInt, createHmac, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -119,6 +120,7 @@ if (hosted && origin.endsWith('.hostingersite.com') && initialPassword) {
 const missing = 'This account does not have permission for that action.';
 let build = 'No preview build run from the CMS yet.';
 let building = false;
+let rebuildQueued = false;
 let attempts = [];
 const stagingFeeds = hosted && origin === 'https://hybrid-sienna-aardvark-56.hostingersite.com';
 let publishedFeedSnapshot;
@@ -133,7 +135,10 @@ function runPreviewCommand(args, env = process.env) {
 }
 
 async function rebuildPreview({ refreshFeeds = false } = {}) {
-  if (building) return;
+  if (building) {
+    if (!refreshFeeds) rebuildQueued = true;
+    return;
+  }
   building = true;
   build = 'Building…';
   let feedSnapshot;
@@ -164,6 +169,10 @@ async function rebuildPreview({ refreshFeeds = false } = {}) {
     build = 'Preview refresh failed. The last successful build is still being served.';
   } finally {
     building = false;
+    if (rebuildQueued) {
+      rebuildQueued = false;
+      void rebuildPreview();
+    }
   }
 }
 
@@ -384,7 +393,23 @@ createServer(async (req, res) => {
           if (action === 'delete') entry.deleted = true;
           if (action === 'restore') { entry.deleted = false; entry.unpublished = true; }
         });
+        if (hosted && action !== 'draft') void rebuildPreview();
         return redirect(res, '/?edit=' + encodeURIComponent(path));
+      }
+      if (url.pathname === '/ads') {
+        if (!user.owner) return page(res, 403, 'Access denied', missing, user, session);
+        if ((db.ads?.revision ?? 0) !== Number(get('revision'))) throw Error('Ad settings changed. Reopen the form before saving.');
+        const taboola = get('taboola');
+        const publisher = get('publisher');
+        const feedSlot = get('feedSlot');
+        if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(taboola) || !/^ca-pub-\d{16}$/.test(publisher) || !/^(?:\d{1,20})?$/.test(feedSlot)) {
+          throw Error('Enter a valid Taboola publisher name, AdSense publisher ID, and optional numeric ad unit ID.');
+        }
+        save(user.username, 'update-ad-settings', 'ads', updated => {
+          updated.ads = { taboola, publisher, feedSlot, revision: (updated.ads?.revision ?? 0) + 1 };
+        });
+        if (hosted) void rebuildPreview();
+        return redirect(res, '/?ads');
       }
       if (url.pathname === '/accounts') {
         if (!check(user, 'users')) return page(res, 403, 'Access denied', missing, user, session);
@@ -424,7 +449,18 @@ createServer(async (req, res) => {
     if (user.mustChange || url.searchParams.has('password')) return page(res, 200, 'Change password',
       form('/change-password', (user.mustChange ? '<p>Set a permanent password to unlock the CMS.</p>' : field('current', 'Current password', '', 'password')) +
         field('password', 'New password (at least 12 characters)', '', 'password') + button('Set password'), session), user, session);
-    const menu = `<nav><a href="/">Content</a><a href="/?password">Change password</a>${check(user, 'create') ? '<a href="/?new">New content</a>' : ''}${check(user, 'users') ? '<a href="/?accounts">Users and permissions</a>' : ''}</nav>`;
+    const menu = `<nav><a href="/">Content</a><a href="/?password">Change password</a>${check(user, 'create') ? '<a href="/?new">New content</a>' : ''}${check(user, 'users') ? '<a href="/?accounts">Users and permissions</a>' : ''}${user.owner ? '<a href="/?ads">Ad settings</a>' : ''}</nav>`;
+    if (url.searchParams.has('ads')) {
+      if (!user.owner) return page(res, 403, 'Access denied', missing, user, session);
+      const ads = adSettings(db.ads);
+      return page(res, 200, 'Ad settings', menu + `<p class="cms-status" role="status">${e(build)}</p>` +
+        form('/ads', `<input type="hidden" name="revision" value="${db.ads?.revision ?? 0}"><fieldset><legend>Publisher tags</legend>
+          ${field('taboola', 'Taboola publisher name', ads.taboola)}
+          ${field('publisher', 'AdSense publisher ID', ads.publisher)}
+          ${field('feedSlot', 'AdSense homepage feed unit ID (optional)', ads.feedSlot)}
+          <p>Leave the feed unit blank to disable its ad rows. Use IDs approved for your site.</p>
+        </fieldset>` + button('Save ad settings'), session), user, session);
+    }
     if (url.searchParams.has('accounts')) {
       if (!check(user, 'users')) return page(res, 403, 'Access denied', missing, user, session);
       const accounts = db.users.filter(item => !item.owner && item.username !== user.username);
@@ -444,7 +480,7 @@ createServer(async (req, res) => {
     const paths = [...new Set([...originals.keys(), ...Object.keys(db.entries)])];
     const query = (url.searchParams.get('q') ?? '').toLowerCase();
     const results = paths.filter(path => !query || `${path} ${effective(path)?.title}`.toLowerCase().includes(query));
-    return page(res, 200, 'Editorial desk', menu + `<p>Signed in as ${e(user.username)}. ${e(build)}</p>` +
+    return page(res, 200, 'Editorial desk', menu + `<p class="cms-status" role="status">Signed in as ${e(user.username)}. ${e(build)}</p>` +
       (check(user, 'build') ? form('/build', button('Rebuild local preview'), session) : '') +
       '<form method="get"><label>Search content<input name="q" value="' + e(query) + '"></label><button>Find</button></form>' +
       `<ul class="entries">${results.map(path => `<li><a href="/?edit=${encodeURIComponent(path)}">${effective(path)?.title ? html(effective(path).title).replace(/<[^>]*>/g, '') : e(path)}</a><small>${entryState(path)}</small></li>`).join('')}</ul>`, user, session);

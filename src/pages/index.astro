@@ -1,4 +1,6 @@
 ---
+import { loadAdSettings } from '../../ad-settings.mjs';
+const ads = loadAdSettings();
 import AdPreview from '../components/AdPreview.astro';
 import { homepagePlacement } from '../ad-preview.mjs';
 import ChallengePanel from '../components/ChallengePanel.astro';
@@ -128,7 +130,7 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
         <a href={`#stories-${key}`} data-story-filter={key} aria-pressed={key === 'all'}>{label}</a>)}
     </div>
     <p class="sk-library-empty" role="status"></p>
-    <div class="sk-library-grid" id="sk-story-results" data-ad-host={process.env.SK_LIVE_AD_HOST} data-ad-unit={process.env.SK_FEED_ADSENSE_SLOT}>
+    <div class="sk-library-grid" id="sk-story-results" data-ad-host={process.env.SK_LIVE_AD_HOST} data-ad-unit={ads.feedSlot} data-ad-client={ads.publisher}>
       {posts.map((post, index) => <a href={post.path} hidden={index >= 5} data-story-topics={[...storyTopics(post), ...(games.includes(post) ? ['challenges'] : [])].join(' ')}>
         {post.image && <img src={post.image} alt="" loading="lazy" decoding="async" />}
         <div><small>{post.categories?.find(category => category !== 'Uncategorized')}</small>
@@ -236,7 +238,7 @@ const storyTopics = post => topics.filter(([, , pattern]) =>
       const ad = document.createElement('ins');
       ad.className = 'adsbygoogle';
       ad.style.display = 'block';
-      ad.dataset.adClient = 'ca-pub-6869087048261072';
+      ad.dataset.adClient = grid.dataset.adClient ?? '';
       ad.dataset.adSlot = grid.dataset.adUnit;
       ad.dataset.adFormat = 'auto';
       ad.dataset.fullWidthResponsive = 'true';

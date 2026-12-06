@@ -34,3 +34,18 @@ fieldset{border:1px solid #829c96;border-radius:.5rem;margin-block:.6rem}
 .cms-auth input{min-height:2.85rem;border-color:#a2b9ae;border-radius:.7rem;padding-inline-start:.85rem}
 .cms-auth form button[type=submit],.cms-auth form button:not([type]){width:100%;min-height:2.8rem;margin-top:1rem;border:0;border-radius:.7rem;background:#15564b}
 @media(max-width:650px){.cms-auth main{margin:clamp(2rem,12vh,7rem) auto auto}.cms-auth{background-position:40% center}}
+
+body:not(.cms-auth){background:radial-gradient(ellipse at top right,#d8ede4,transparent 32rem),#edf3f0}
+body:not(.cms-auth) main{max-width:74rem}
+body:not(.cms-auth) main>nav{margin:0 0 1rem;padding:.55rem;border:1px solid #cfdfd7;border-radius:1rem;background:#fff}
+body:not(.cms-auth) main>nav a{padding:.45rem .7rem;border-radius:.55rem;color:#174c43;font-weight:700;text-decoration:none}
+body:not(.cms-auth) main>nav a:hover{background:#e5f3ec}
+body:not(.cms-auth) main>form{padding:clamp(.85rem,3vw,1.6rem);border:1px solid #cdded5;border-radius:1rem;background:#fff;box-shadow:0 .35rem 1rem #102b280a}
+body:not(.cms-auth) main>form fieldset{padding:.8rem 1rem}
+body:not(.cms-auth) input,body:not(.cms-auth) textarea,body:not(.cms-auth) select{border-color:#a6c0b5;border-radius:.65rem}
+.cms-status{padding:.65rem .85rem;border-inline-start:3px solid #2d7a66;border-radius:.35rem;background:#dfefe7;color:#173f35}
+.actions button[value=publish],.actions button[value=publish-saved]{background:#1b6656}
+.actions button[value=delete]{background:#742e36}
+.entries li{border:1px solid #d4e2d9;border-radius:.7rem}
+.entries li:hover{border-color:#7cb19e}
+.entries small{padding:.2rem .55rem;background:#e2f1e8;border-radius:2rem;font-weight:650}

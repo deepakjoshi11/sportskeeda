@@ -12,7 +12,7 @@ const hosted = process.argv.includes('--staging');
 const local = 'http://127.0.0.1:' + port;
 const origin = hosted ? local.replace('http:', 'https:') : local;
 const prefix = hosted ? '/cms' : '';
-const cms = spawn(process.execPath, ['cms/server.mjs', ...(hosted ? ['--staging'] : [])], { env: { ...process.env, SK_CMS_STORE: store, SK_CMS_PORT: String(port), SK_CMS_TEST_SETUP: "1", SK_CMS_ORIGIN: hosted ? origin : "" }, stdio: ['ignore','pipe','inherit'] });
+const cms = spawn(process.execPath, ['cms/server.mjs', ...(hosted ? ['--staging'] : [])], { env: { ...process.env, SK_CMS_STORE: store, SK_CMS_PORT: String(port), SK_LIVE_AD_HOST: hosted ? "127.0.0.1" : "", SK_CMS_TEST_SETUP: "1", SK_CMS_ORIGIN: hosted ? origin : "" }, stdio: ['ignore','pipe','inherit'] });
 const password = randomBytes(20).toString('hex');
 try {
   await Promise.race([once(cms.stdout,'data'), once(cms,'exit').then(() => { throw Error('CMS did not start'); })]);
@@ -45,13 +45,19 @@ try {
   await action(temporary,'/content',{path:'/blocked/',action:'draft'},403);
   await action(temporary,'/change-password',{password:permanent});
   const writer=await login('writer',permanent);
+  const adSettings={revision:'0',taboola:'staging-demo',publisher:'ca-pub-0000000000000000',feedSlot:'12345'};
+  assert.equal((await request('/?ads',null,writer.cookie)).status,403);
+  await action(writer,'/ads',adSettings,403);
+  await action(owner,'/ads',{...adSettings,taboola:'invalid/account'},400);
+  await action(owner,'/ads',adSettings);
+  await action(owner,'/ads',adSettings,400);
+  assert.equal(JSON.parse(await readFile(store,'utf8')).ads.feedSlot,'12345');
   assert.equal((await request('/reset',{username:'writer',code:'000000',password:permanent})).status,400);
   const article={path:'/cms-smoke-story/',revision:'0',title:'CMS smoke story',body:'<p>Article body</p><script>removed()</script>',directAnswer:'A direct answer.'};
   await action(writer,'/content',{...article,action:'publish'},403);
   await action(writer,'/content',{...article,action:'draft'});
   await action(owner,'/content',{original:article.path,revision:'1',action:'publish-saved'});
   if (hosted) {
-    await action(owner, '/build', {});
     const path = local + article.path;
     let page;
     for (let count = 0; count < 240; count++) {
@@ -68,6 +74,11 @@ try {
     const sitemap = await fetch(local + '/sitemap.xml', { headers: { host: new URL(origin).host } });
     assert.equal(sitemap.status, 200);
     assert.match(await sitemap.text(), /https:\/\/sportskeeda\.co\.in\/cms-smoke-story\//);
+    const home = await fetch(local + '/', { headers: { host: new URL(origin).host } });
+    const liveHtml = await home.text();
+    assert.ok(liveHtml.includes('data-ad-unit="12345"'));
+    assert.ok(liveHtml.includes('data-ad-client="ca-pub-0000000000000000"'));
+    assert.ok(liveHtml.includes('staging-demo'));
     const privateStore = await fetch(local + '/data/cms.json', { headers: { host: new URL(origin).host } });
     assert.equal(privateStore.status, 404);
   }

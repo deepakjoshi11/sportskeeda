@@ -1,7 +1,9 @@
 ---
+import { loadAdSettings } from '../../ad-settings.mjs';
+const { taboola, publisher } = loadAdSettings();
 const hostname = process.env.SK_LIVE_AD_HOST?.trim().toLowerCase();
 ---
-{hostname && <script is:inline define:vars={{ hostname }}>
+{hostname && <script is:inline define:vars={{ hostname, taboola, publisher }}>
   if (location.protocol === 'https:' && location.hostname === hostname && !window.skAdNavigationBound) {
     window.skAdNavigationBound = true;
     let previousUrl;
@@ -35,8 +37,8 @@ const hostname = process.env.SK_LIVE_AD_HOST?.trim().toLowerCase();
         });
       }
       window._taboola.push({ flush: true });
-      loadScript('tb_loader_script', 'https://cdn.taboola.com/libtrc/cloudmedia-network/loader.js');
-      loadScript('sk_adsense', 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6869087048261072', true);
+      loadScript('tb_loader_script', 'https://cdn.taboola.com/libtrc/' + taboola + '/loader.js');
+      loadScript('sk_adsense', 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + publisher, true);
     });
   }
 </script>}
