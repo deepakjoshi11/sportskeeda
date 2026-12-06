@@ -472,3 +472,5 @@ main{max-width:calc(var(--width) + 2rem);padding:clamp(1rem,3vw,2rem) 1rem 3rem}
   .sk-home-sponsor .sk-ad-live [data-taboola-placement]>:not(.tbl-feed-card){grid-column:1/-1}
   .sk-home-sponsor .sk-ad-live [data-taboola-placement]>.tbl-feed-card{min-inline-size:0;margin:0!important}
 }
+.sk-ad-live .trc_rbox_outer{margin-inline:0!important}
+.sk-ad-live .videoCube{float:none!important;margin-inline:auto!important}
